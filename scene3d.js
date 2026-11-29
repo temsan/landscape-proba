@@ -492,89 +492,59 @@ function init3d(){
   const mangal = flat(G.mangal, matPave, .035); pavers.push(G.mangal); addSnowable(mangal, .012, 1);
   const park = flat(G.parking, matPark, .035); pavers.push(G.parking); addSnowable(park, .012, 1);
 
-  /* ---- терраса: настил, юбка, ступени, перила ---- */
+  /* ---- крыльцо: каменная площадка с широкими ступенями, без ограждения ---- */
   const TER = G.terrace.map(W2);
   const terX0 = Math.min(...TER.map(p => p[0])), terX1 = Math.max(...TER.map(p => p[0]));
   const terZ0 = Math.min(...TER.map(p => p[1])), terZ1 = Math.max(...TER.map(p => p[1]));
-  const DECK = .42;                       // отметка верха настила
-  const STZ = 1.1, STW = 2.2;             // ступени: центр по Z и ширина
+  const PLAT = .55;                        // верх площадки, как в натуре
   {
-    const base = extr(G.terrace, DECK - .06, matDeckSide, 0);
+    const matPorch = std({map:TEX.pave.clone(), color:colS("#a8adaf"), roughness:.82, metalness:.02});
+    matPorch.map.repeat.set(.8,.8); matPorch.map.needsUpdate = true;
+    const matNose = std({color:colS("#cdcac2"), roughness:.75});
+    const matApron = std({map:TEX.pave.clone(), color:colS("#9aa0a2"), roughness:.85});
+    matApron.map.repeat.set(.75, 2.9); matApron.map.needsUpdate = true;
+
+    const base = extr(G.terrace, PLAT - .05, matPorch, 0);
     base.castShadow = base.receiveShadow = true;
-    const top = flat(G.terrace, matDeck, DECK - .01);
+    const top = flat(G.terrace, matPorch, PLAT - .01);
     top.receiveShadow = true;
-    addSnowable(top, .015, 1.4);
+    addSnowable(top, .012, 1.2);
 
-    /* лобовая доска по периметру */
-    const fasciaMat = std({color:colS("#6d553d"), roughness:.78});
-    const edges = [
-      [[terX0, terZ0], [terX1, terZ0]], [[terX1, terZ0], [terX1, terZ1]],
-      [[terX1, terZ1], [terX0, terZ1]], [[terX0, terZ1], [terX0, terZ0]]
-    ];
-    for(const [a, b] of edges){
-      const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      const f = new THREE.Mesh(new THREE.BoxGeometry(L, .11, .05), fasciaMat);
-      f.position.set((a[0] + b[0]) / 2, DECK - .05, (a[1] + b[1]) / 2);
-      f.rotation.y = -Math.atan2(b[1] - a[1], b[0] - a[0]);
-      f.castShadow = true; scene.add(f);
-    }
-
-    /* три ступени с западной стороны, напротив двери */
-    const stH = DECK / 3, stD = .34;
+    /* три широкие ступени по западной стороне, во всю длину площадки */
+    const stH = .18, stD = .34;
+    const stZ0 = terZ0 + .3, stZ1 = terZ1 - .3, stW = stZ1 - stZ0, cz = (stZ0 + stZ1) / 2;
     for(let i = 0; i < 3; i++){
-      const h = DECK - i * stH, x = terX0 - stD * (i + .5) + .02;
-      const s = new THREE.Mesh(new THREE.BoxGeometry(stD, h, STW), matDeckSide);
-      s.position.set(x, h / 2, STZ);
+      const h = PLAT - i * stH, x = terX0 - stD * (i + .5) + .01;
+      const s = new THREE.Mesh(new THREE.BoxGeometry(stD, h, stW), matPorch);
+      s.position.set(x, h / 2, cz);
       s.castShadow = s.receiveShadow = true; scene.add(s);
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(stD + .05, .045, STW + .05), matDeck);
-      cap.position.set(x, h + .022, STZ); cap.castShadow = true; scene.add(cap);
+      addSnowable(s, h / 2 + .01, .9);
+      const nose = new THREE.Mesh(new THREE.BoxGeometry(.09, .05, stW + .04), matNose);
+      nose.position.set(x + stD / 2 - .045, h + .005, cz); nose.castShadow = true; scene.add(nose);
     }
-
-    /* перила по трём открытым сторонам, со стороны дома не ставим */
-    const railMat = std({color:colS("#3e4247"), roughness:.5, metalness:.35});
-    const postGeo = new THREE.BoxGeometry(.09, 1.06, .09);
-    const balGeo = new THREE.BoxGeometry(.032, .9, .032);
-    const balMats = [];
-    const mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(1, 1, 1);
-
-    function railRun(x0, z0, x1, z1, skip){
-      const L = Math.hypot(x1 - x0, z1 - z0), ang = -Math.atan2(z1 - z0, x1 - x0);
-      for(const [yy, hh, dd] of [[DECK + 1.0, .07, .09], [DECK + .12, .05, .06]]){
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(L, hh, dd), railMat);
-        rail.position.set((x0 + x1) / 2, yy, (z0 + z1) / 2);
-        rail.rotation.y = ang; rail.castShadow = true; scene.add(rail);
-      }
-      const nPost = Math.max(1, Math.round(L / 1.4));
-      for(let i = 0; i <= nPost; i++){
-        const t = i / nPost;
-        if(skip && skip(t * L)) continue;
-        const p = new THREE.Mesh(postGeo, railMat);
-        p.position.set(lrp(x0, x1, t), DECK + .53, lrp(z0, z1, t));
-        p.rotation.y = ang; p.castShadow = true; scene.add(p);
-      }
-      const nb = Math.max(2, Math.floor(L / .13));
-      q.setFromEuler(new THREE.Euler(0, ang, 0));
-      for(let i = 1; i < nb; i++){
-        const t = i / nb;
-        if(skip && skip(t * L)) continue;
-        mtx.compose(new THREE.Vector3(lrp(x0, x1, t), DECK + .56, lrp(z0, z1, t)), q, sc);
-        balMats.push(mtx.clone());
-      }
-    }
-    railRun(terX0, terZ0, terX1, terZ0);
-    railRun(terX0, terZ1, terX1, terZ1);
-    railRun(terX0, terZ1, terX0, terZ0, d => Math.abs((terZ1 - d) - STZ) < STW / 2 + .12);
-    if(balMats.length){
-      const im = new THREE.InstancedMesh(balGeo, railMat, balMats.length);
-      balMats.forEach((m, i) => im.setMatrixAt(i, m));
-      im.instanceMatrix.needsUpdate = true; im.castShadow = true; scene.add(im);
-    }
+    /* мощение у подножия */
+    const apron = new THREE.Mesh(new THREE.PlaneGeometry(1.5, stW + .7), matApron);
+    apron.rotation.x = -Math.PI / 2;
+    apron.position.set(terX0 - 3 * stD - .75, .045, cz);
+    apron.receiveShadow = true; scene.add(apron);
+    addSnowable(apron, .012, 1.1);
   }
-
   const steps = extr(G.steps, .2, matDeck, 0); addSnowable(steps, .215, 1);
   /* ---- дом ---- */
   const hp = G.house.map(W2), hx0 = hp[0][0], hx1 = hp[1][0], hz0 = hp[0][1], hz1 = hp[2][1], wallH = 5.4;
   const house = extr(G.house, wallH, matWall, 0);
+  /* цоколь: полоса камня по периметру, как на фото */
+  {
+    const plinthMat = std({map:TEX.stone, color:colS("#7d6a5d"), roughness:.88});
+    const ph = .62, th = .08;
+    for(const [x0, z0, x1, z1] of [[hx0, hz0, hx1, hz0], [hx1, hz0, hx1, hz1], [hx1, hz1, hx0, hz1], [hx0, hz1, hx0, hz0]]){
+      const L = Math.hypot(x1 - x0, z1 - z0);
+      const b = new THREE.Mesh(new THREE.BoxGeometry(L + th, ph, th), plinthMat);
+      b.position.set((x0 + x1) / 2, ph / 2, (z0 + z1) / 2);
+      b.rotation.y = -Math.atan2(z1 - z0, x1 - x0);
+      b.castShadow = b.receiveShadow = true; scene.add(b);
+    }
+  }
   {
     const d = hz1 - hz0, tri = new THREE.Shape();
     tri.moveTo(-d/2-.55,0); tri.lineTo(d/2+.55,0); tri.lineTo(0,2.9); tri.lineTo(-d/2-.55,0);
@@ -624,14 +594,23 @@ function init3d(){
         }
       }
     }
-    /* вход с террасы: дверь на западном фасаде */
-    const doorMat = std({color:colS("#5b4636"), roughness:.55, metalness:.05});
-    const door = new THREE.Mesh(new THREE.BoxGeometry(.06,2.12,.94), doorMat);
-    door.position.set(hx0-.02, 1.06+.42, 1.1); door.castShadow = true; scene.add(door);
-    const trim = new THREE.Mesh(new THREE.BoxGeometry(.05,2.3,1.12), matFrame);
-    trim.position.set(hx0-.015, 1.15+.42, 1.1); scene.add(trim);
-    const threshold = new THREE.Mesh(new THREE.BoxGeometry(.3,.06,1.1), matMetal);
-    threshold.position.set(hx0+.14, .44, 1.1); scene.add(threshold);
+    /* вход с крыльца: остеклённая дверь на западном фасаде, как в натуре */
+    const doorFrameMat = std({color:colS("#e6e3da"), roughness:.5});
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(.06,2.26,1.14), doorFrameMat);
+    trim.position.set(hx0-.02, .55+1.13, 1.1); scene.add(trim);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(.05,2.05,.98), matGlass);
+    door.position.set(hx0-.05, .55+1.06, 1.1); scene.add(door);
+    for(const [dy, hh] of [[0, .07], [2.12, .07]]){
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(.07, hh, 1.06), doorFrameMat);
+      bar.position.set(hx0-.05, .55+dy, 1.1); scene.add(bar);
+    }
+    const threshold = new THREE.Mesh(new THREE.BoxGeometry(.34,.06,1.1), std({color:colS("#cdcac2"), roughness:.75}));
+    threshold.position.set(hx0+.12, .56, 1.1); threshold.castShadow = true; scene.add(threshold);
+    /* светильник над входом */
+    const lampBox = new THREE.Mesh(new THREE.BoxGeometry(.16,.22,.1), matMetal);
+    lampBox.position.set(hx0-.09, 3.05, 1.1); scene.add(lampBox);
+    const lampFace = new THREE.Mesh(new THREE.PlaneGeometry(.12,.09), new THREE.MeshBasicMaterial({color:colS("#ffe6b0")}));
+    lampFace.rotation.x = Math.PI/2; lampFace.position.set(hx0-.09, 2.93, 1.1); scene.add(lampFace);
   }
 
   /* ---- баня ---- */
@@ -1018,6 +997,7 @@ function init3d(){
     renderer.setSize(w,h,false); camera.aspect = w/h; camera.updateProjectionMatrix();
   }).observe(el);
 
+  window.__scene = G3;
   applyQuality();
   setCam(camKey, true);
   apply3d();
