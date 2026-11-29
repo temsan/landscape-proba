@@ -104,6 +104,13 @@ function shellPoint(rndf, rx, ry, cx, cy, cz, squash=1){
 /* ------------------------- генератор дерева ------------------------- */
 function genPlant(pos, wx, wz, idx){
   const sp = SP[pos]; if(!sp) return null;
+  /* деревья и многоствольные формы берём из Blender-моделей, если они загрузились */
+  const glbKey = (sp.form === "tree" || sp.form === "multi") ? sp.form : null;
+  if(glbKey && ASSETS.glb[glbKey]){
+    /* ствол и ветви берём из Blender-модели, крону собираем карточками */
+    const hh = HGT[pos] || sp.h, cr = sp.r || .8;
+    GLB_PLANTS.push({pos, wx, wz, h:hh, crownR:cr, key:glbKey, hideLeaves:true});
+  }
   const r = rnd(1000+idx*37);
   const h = HGT[pos] || sp.h, spread = Math.max(.28, (RAD[pos]||.5) * (sp.r/(RAD[pos]||.5)) * .8) || sp.r;
   const crownR = (sp.spread || Math.max(.45, sp.r));
@@ -245,6 +252,32 @@ function genPlant(pos, wx, wz, idx){
 /* ------------------------- сборка сцены ------------------------- */
 let G3 = null;
 
+/* ---- модели деревьев из Blender: GLB вшиты в models/plants.js ---- */
+const ASSETS = {ready:false, started:false, glb:{}};
+const GLB_PLANTS = [];
+function preloadPlants(){
+  if(ASSETS.started) return;
+  ASSETS.started = true;
+  const src = window.PLANTS || {};
+  const names = Object.keys(src);
+  if(!names.length || !THREE.GLTFLoader){ ASSETS.ready = true; return; }
+  const loader = new THREE.GLTFLoader();
+  let left = names.length;
+  const done = () => { if(--left <= 0){ ASSETS.ready = true; refreshScene(); } };
+  names.forEach(name => {
+    try{
+      const b64 = (src[name].split(',')[1] || '');
+      const bin = atob(b64);
+      const buf = new ArrayBuffer(bin.length), bytes = new Uint8Array(buf);
+      for(let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      loader.parse(buf, '', gltf => { ASSETS.glb[name] = gltf.scene; done(); }, done);
+    }catch(e){ done(); }
+  });
+}
+function refreshScene(){
+  if(typeof drawSeason === 'function' && !document.getElementById('v-seasons').hidden) drawSeason();
+}
+
 const QUALITY = {
   level: (window.devicePixelRatio > 1.5 || (navigator.hardwareConcurrency||4) >= 8) ? 2 : 1,
   pr: 1, shadow: 2048, grass: 0, cards: 1
@@ -264,6 +297,12 @@ function applyQuality(){
 
 function init3d(){
   if(G3 && G3.ready) return true;
+  if(!ASSETS.ready){
+    preloadPlants();
+    const hud0 = document.getElementById("hud");
+    if(hud0) hud0.textContent = "Загрузка моделей растений…";
+    return false;
+  }
   const el = document.getElementById("g3");
   if(typeof THREE === "undefined" || !THREE.OrbitControls){
     document.getElementById("hud").textContent = "3D-библиотека не загрузилась — проверьте vendor/three.min.js";
@@ -739,6 +778,31 @@ function init3d(){
     woodParts.forEach(g => g.dispose());
   }
 
+  /* деревья из Blender: клоны с сезонной тонировкой листвы */
+  const glbTrees = [];
+  for(const gp of GLB_PLANTS){
+    const src = ASSETS.glb[gp.key]; if(!src) continue;
+    const root = src.clone(true);
+    root.traverse(o => {
+      if(o.isMesh){
+        o.castShadow = true; o.receiveShadow = false;
+        o.material = o.material.clone();
+        if(o.material.map) o.material.map.encoding = THREE.sRGBEncoding;
+      }
+    });
+    const box = new THREE.Box3().setFromObject(root);
+    const size = new THREE.Vector3(); box.getSize(size);
+    const s = (gp.h * 1.08) / (size.y || 1);
+    root.scale.setScalar(s);
+    root.position.set(gp.wx, 0, gp.wz);
+    root.rotation.y = (gp.wx * 7.3 + gp.wz * 3.1) % 6.283;
+    scene.add(root);
+    const leaves = [];
+    root.traverse(o => { if(o.isMesh && /foliage|leaf|листв/i.test(o.material.name || "")) leaves.push(o); });
+    if(gp.hideLeaves) leaves.forEach(m => { m.visible = false; });
+    glbTrees.push({pos:gp.pos, leaves: gp.hideLeaves ? [] : leaves});
+  }
+
   /* живая изгородь — кизильник, стриженая */
   {
     const [a,b] = HEDGE.l.map(W2);
@@ -1033,7 +1097,7 @@ function init3d(){
     THREE, renderer, scene, camera, controls, sky, skyU, sun, fill, hemi, updateEnv, scheduleEnv,
     mats:{matOutside, matLawn, matPave, matPark, matMulch, matDeck, matWall, matRoof, matGlass, matWindow:matGlass, matFrame,
           matSnow, matBark, matStone, matMetal, matBathRoof, matPost},
-    plants, cardMeshes, grass, lamps, snowables, snowfall, pickables, el,
+    plants, cardMeshes, grass, lamps, snowables, snowfall, pickables, el, glbTrees,
     snow: 0, quality: QUALITY, ready: true
   });
 
@@ -1265,6 +1329,15 @@ function apply3d(){
   updateCards(cardMeshes.needle, "leaf");
   updateCards(cardMeshes.flower, "flower");
   updateCards(cardMeshes.snow, "snow");
+  /* листва Blender-деревьев: сезонный оттенок и сброс на зиму */
+  if(G3.glbTrees){
+    const gcache = {};
+    for(const t of G3.glbTrees){
+      if(!gcache[t.pos]) gcache[t.pos] = seasonTint(t.pos, se, dayOfYear);
+      const ti = gcache[t.pos];
+      for(const m of t.leaves){ m.material.color.copy(ti.c); m.visible = ti.leaf > .12; }
+    }
+  }
 
   /* трава */
   if(grass){
