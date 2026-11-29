@@ -498,34 +498,42 @@ function init3d(){
   const terZ0 = Math.min(...TER.map(p => p[1])), terZ1 = Math.max(...TER.map(p => p[1]));
   const PLAT = .55;                        // отметка площадки, как в натуре
   const PLAT_D = 1.5;                      // глубина площадки от стены
-  const matPorch = std({map:TEX.pave.clone(), color:colS("#a8adaf"), roughness:.82, metalness:.02});
+  const matPorch = std({map:TEX.pave.clone(), color:colS("#bcc1c1"), roughness:.8, metalness:.02});
   matPorch.map.repeat.set(.8,.8); matPorch.map.needsUpdate = true;
   const matNose = std({color:colS("#cdcac2"), roughness:.75});
   const matApron = std({map:TEX.pave.clone(), color:colS("#9aa0a2"), roughness:.85});
   matApron.map.repeat.set(.75, 2.9); matApron.map.needsUpdate = true;
   {
     const platX0 = terX1 - PLAT_D;
-    const plat = new THREE.Mesh(new THREE.BoxGeometry(PLAT_D, PLAT, terZ1 - terZ0), matPorch);
-    plat.position.set((platX0 + terX1) / 2, PLAT / 2, (terZ0 + terZ1) / 2);
+    const zc = (terZ0 + terZ1) / 2, lenZ = terZ1 - terZ0, TREAD = .38;
+    const plat = new THREE.Mesh(new THREE.BoxGeometry(PLAT_D, PLAT, lenZ), matPorch);
+    plat.position.set((platX0 + terX1) / 2, PLAT / 2, zc);
     plat.castShadow = plat.receiveShadow = true; scene.add(plat);
     addSnowable(plat, PLAT / 2 + .01, 1.2);
 
-    /* три ступени на запад от площадки, каждая ниже на 0,14 м */
-    const stD = (platX0 - terX0) / 3;
-    for(let i = 0; i < 3; i++){
-      const h = .14 * (i + 1), x = terX0 + (i + .5) * stD;
-      const s = new THREE.Mesh(new THREE.BoxGeometry(stD, h, terZ1 - terZ0), matPorch);
-      s.position.set(x, h / 2, (terZ0 + terZ1) / 2);
+    /* ступени идут не только по фасаду, но и по обоим торцам площадки: три уровня,
+       каждый ниже на 0,14 м и шире на 0,32 м с трёх сторон */
+    for(let i = 1; i <= 3; i++){
+      const h = PLAT - i * .14;
+      const d = PLAT_D + i * TREAD, l = lenZ + 2 * i * TREAD;
+      const x0 = terX1 - d;
+      const s = new THREE.Mesh(new THREE.BoxGeometry(d, h, l), matPorch);
+      s.position.set((x0 + terX1) / 2, h / 2, zc);
       s.castShadow = s.receiveShadow = true; scene.add(s);
       addSnowable(s, h / 2 + .01, .9);
-      const nose = new THREE.Mesh(new THREE.BoxGeometry(.09, .04, terZ1 - terZ0 + .04), matNose);
-      nose.position.set(x - stD / 2 + .045, h + .005, (terZ0 + terZ1) / 2);
-      nose.castShadow = true; scene.add(nose);
+      /* носок по фасаду и по торцам */
+      const noseF = new THREE.Mesh(new THREE.BoxGeometry(.09, .04, l + .02), matNose);
+      noseF.position.set(x0 + .045, h + .005, zc); scene.add(noseF);
+      for(const zz of [zc - l / 2 + .045, zc + l / 2 - .045]){
+        const noseS = new THREE.Mesh(new THREE.BoxGeometry(d + .02, .04, .09), matNose);
+        noseS.position.set((x0 + terX1) / 2, h + .005, zz); scene.add(noseS);
+      }
     }
     /* мощение у подножия */
-    const apron = new THREE.Mesh(new THREE.PlaneGeometry(1.2, terZ1 - terZ0 + .7), matApron);
+    const outX = terX1 - (PLAT_D + 3 * TREAD);
+    const apron = new THREE.Mesh(new THREE.PlaneGeometry(1.1, lenZ + 2 * 3 * TREAD + .6), matApron);
     apron.rotation.x = -Math.PI / 2;
-    apron.position.set(terX0 - .6, .045, (terZ0 + terZ1) / 2);
+    apron.position.set(outX - .55, .045, zc);
     apron.receiveShadow = true; scene.add(apron);
     addSnowable(apron, .012, 1.1);
   }
