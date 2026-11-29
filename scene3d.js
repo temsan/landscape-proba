@@ -80,6 +80,7 @@ function seasonOf(d){
    ===================================================================== */
 const windU = {value:0};
 const CARD = {broad:[], needle:[], flower:[], snow:[], berry:[]};
+const CORES = [];   // внутренний объём кроны, чтобы листва не просвечивала насквозь
 
 function pushCard(list, x,y,z, s, pos, kind, seed){
   const r = rnd(seed);
@@ -110,6 +111,24 @@ function genPlant(pos, wx, wz, idx){
   const leafList = sp.tex === "needle" ? CARD.needle : CARD.broad;
   const seedBase = 7000+idx*13;
 
+  /* крона из нескольких рыхлых кластеров: силуэт перестаёт быть правильным шаром */
+  function clusterCrown(cx, cy, cz, rx, ry, nCl, cards, size, seedOff){
+    for(let c = 0; c < nCl; c++){
+      const a = r() * 6.283, rr = Math.sqrt(r());
+      const bx = cx + Math.cos(a) * rr * rx * .62;
+      const bz = cz + Math.sin(a) * rr * rx * .62;
+      const by = cy + (r() - .5) * ry * .7;
+      const cr = rx * (.5 + r() * .28);
+      for(let k = 0; k < cards; k++){
+        const u = r() * 2 - 1, th = r() * 6.283, s2 = Math.sqrt(1 - u * u);
+        pushCard(leafList,
+          bx + Math.cos(th) * s2 * cr,
+          by + u * cr * .78,
+          bz + Math.sin(th) * s2 * cr,
+          size * (.82 + r() * .4), pos, "leaf", seedOff + c * 97 + k);
+      }
+    }
+  }
   function cyl(a, b, r0, r1){
     const dir = new THREE.Vector3(b[0]-a[0], b[1]-a[1], b[2]-a[2]);
     const len = dir.length() || .01;
@@ -132,10 +151,7 @@ function genPlant(pos, wx, wz, idx){
         pushCard(leafList, lrp(wx+lean,ex,t), yy+.4+r()*.5, lrp(wz,ez,t), 1.05+r()*.55, pos, "leaf", seedBase+i*7+k);
       }
     }
-    for(let i=0;i<210;i++){
-      const [x,y,z] = shellPoint(r, crownR, h*.30, wx+lean, h*.74, wz, 1);
-      pushCard(leafList, x, y, z, 1.1+r()*.6, pos, "leaf", seedBase+500+i);
-    }
+    clusterCrown(wx + lean, h * .74, wz, crownR, h * .30, 7, 62, .95, seedBase + 500);
   } else if(sp.form === "fir"){
     cyl([wx,0,wz],[wx,h*.98,wz], .16, .05);
     for(let i=0;i<11;i++){
@@ -158,6 +174,7 @@ function genPlant(pos, wx, wz, idx){
       const u = r(), a = r()*6.283, rr = crownR*Math.sqrt(1-u*u)*(.85+r()*.3);
       pushCard(leafList, wx+Math.cos(a)*rr, h*(.15+u*.8), wz+Math.sin(a)*rr, .44+r()*.22, pos, "leaf", seedBase+i);
     }
+    clusterCrown(wx, h * .78, wz, crownR * .8, h * .18, 2, 22, .4, seedBase + 700);
   } else if(sp.form === "multi" || sp.form === "tree"){
     const stems = sp.form === "multi" ? 4 : 1;
     const tipY = h*.5, tipR = sp.form === "multi" ? crownR*.22 : crownR*.1;
@@ -176,10 +193,7 @@ function genPlant(pos, wx, wz, idx){
         }
       }
     }
-    for(let i=0;i<180;i++){
-      const [x,y,z] = shellPoint(r, crownR, h*.42, wx, h*.66, wz);
-      pushCard(leafList, x, y, z, .82+r()*.42, pos, "leaf", seedBase+300+i);
-    }
+    clusterCrown(wx, h * .66, wz, crownR, h * .42, 8, 58, .85, seedBase + 300);
   } else if(sp.form === "shrub"){
     const stems = 7;
     for(let s=0;s<stems;s++){
@@ -187,15 +201,9 @@ function genPlant(pos, wx, wz, idx){
       const ex = wx+Math.cos(a)*rr, ez = wz+Math.sin(a)*rr, ey = h*(.5+r()*.25);
       cyl([wx,0,wz],[ex,ey,ez], .03, .014);
     }
-    for(let i=0;i<210;i++){
-      const [x,y,z] = shellPoint(r, crownR, h*.5, wx, h*.5, wz);
-      pushCard(leafList, x, y, z, .55+r()*.32, pos, "leaf", seedBase+200+i);
-    }
+    clusterCrown(wx, h * .5, wz, crownR, h * .5, 7, 56, .7, seedBase + 200);
   } else if(sp.form === "mound"){
-    for(let i=0;i<145;i++){
-      const u = r(), a = r()*6.283, rr = crownR*Math.sqrt(1-u*u)*(.9+r()*.2);
-      pushCard(leafList, wx+Math.cos(a)*rr, h*(.12+u*.82), wz+Math.sin(a)*rr, .44+r()*.22, pos, "leaf", seedBase+100+i);
-    }
+    clusterCrown(wx, h * .46, wz, crownR, h * .5, 6, 48, .58, seedBase + 100);
   } else if(sp.form === "ground"){
     for(let i=0;i<60;i++){
       const u = r(), a = r()*6.283, rr = crownR*Math.sqrt(1-u*u)*.9;
