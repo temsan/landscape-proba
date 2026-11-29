@@ -496,36 +496,36 @@ function init3d(){
   const TER = G.terrace.map(W2);
   const terX0 = Math.min(...TER.map(p => p[0])), terX1 = Math.max(...TER.map(p => p[0]));
   const terZ0 = Math.min(...TER.map(p => p[1])), terZ1 = Math.max(...TER.map(p => p[1]));
-  const PLAT = .55;                        // верх площадки, как в натуре
+  const PLAT = .55;                        // отметка площадки, как в натуре
+  const PLAT_D = 1.5;                      // глубина площадки от стены
+  const matPorch = std({map:TEX.pave.clone(), color:colS("#a8adaf"), roughness:.82, metalness:.02});
+  matPorch.map.repeat.set(.8,.8); matPorch.map.needsUpdate = true;
+  const matNose = std({color:colS("#cdcac2"), roughness:.75});
+  const matApron = std({map:TEX.pave.clone(), color:colS("#9aa0a2"), roughness:.85});
+  matApron.map.repeat.set(.75, 2.9); matApron.map.needsUpdate = true;
   {
-    const matPorch = std({map:TEX.pave.clone(), color:colS("#a8adaf"), roughness:.82, metalness:.02});
-    matPorch.map.repeat.set(.8,.8); matPorch.map.needsUpdate = true;
-    const matNose = std({color:colS("#cdcac2"), roughness:.75});
-    const matApron = std({map:TEX.pave.clone(), color:colS("#9aa0a2"), roughness:.85});
-    matApron.map.repeat.set(.75, 2.9); matApron.map.needsUpdate = true;
+    const platX0 = terX1 - PLAT_D;
+    const plat = new THREE.Mesh(new THREE.BoxGeometry(PLAT_D, PLAT, terZ1 - terZ0), matPorch);
+    plat.position.set((platX0 + terX1) / 2, PLAT / 2, (terZ0 + terZ1) / 2);
+    plat.castShadow = plat.receiveShadow = true; scene.add(plat);
+    addSnowable(plat, PLAT / 2 + .01, 1.2);
 
-    const base = extr(G.terrace, PLAT - .05, matPorch, 0);
-    base.castShadow = base.receiveShadow = true;
-    const top = flat(G.terrace, matPorch, PLAT - .01);
-    top.receiveShadow = true;
-    addSnowable(top, .012, 1.2);
-
-    /* три широкие ступени по западной стороне, во всю длину площадки */
-    const stH = .18, stD = .34;
-    const stZ0 = terZ0 + .3, stZ1 = terZ1 - .3, stW = stZ1 - stZ0, cz = (stZ0 + stZ1) / 2;
+    /* три ступени на запад от площадки, каждая ниже на 0,14 м */
+    const stD = (platX0 - terX0) / 3;
     for(let i = 0; i < 3; i++){
-      const h = PLAT - i * stH, x = terX0 - stD * (i + .5) + .01;
-      const s = new THREE.Mesh(new THREE.BoxGeometry(stD, h, stW), matPorch);
-      s.position.set(x, h / 2, cz);
+      const h = .14 * (i + 1), x = terX0 + (i + .5) * stD;
+      const s = new THREE.Mesh(new THREE.BoxGeometry(stD, h, terZ1 - terZ0), matPorch);
+      s.position.set(x, h / 2, (terZ0 + terZ1) / 2);
       s.castShadow = s.receiveShadow = true; scene.add(s);
       addSnowable(s, h / 2 + .01, .9);
-      const nose = new THREE.Mesh(new THREE.BoxGeometry(.09, .05, stW + .04), matNose);
-      nose.position.set(x + stD / 2 - .045, h + .005, cz); nose.castShadow = true; scene.add(nose);
+      const nose = new THREE.Mesh(new THREE.BoxGeometry(.09, .04, terZ1 - terZ0 + .04), matNose);
+      nose.position.set(x - stD / 2 + .045, h + .005, (terZ0 + terZ1) / 2);
+      nose.castShadow = true; scene.add(nose);
     }
     /* мощение у подножия */
-    const apron = new THREE.Mesh(new THREE.PlaneGeometry(1.5, stW + .7), matApron);
+    const apron = new THREE.Mesh(new THREE.PlaneGeometry(1.2, terZ1 - terZ0 + .7), matApron);
     apron.rotation.x = -Math.PI / 2;
-    apron.position.set(terX0 - 3 * stD - .75, .045, cz);
+    apron.position.set(terX0 - .6, .045, (terZ0 + terZ1) / 2);
     apron.receiveShadow = true; scene.add(apron);
     addSnowable(apron, .012, 1.1);
   }
@@ -613,6 +613,22 @@ function init3d(){
     lampFace.rotation.x = Math.PI/2; lampFace.position.set(hx0-.09, 2.93, 1.1); scene.add(lampFace);
   }
 
+  /* ---- восточное крыльцо: площадка перед входом со стороны брусчатки ---- */
+  {
+    const ex0 = hx1, ex1 = hx1 + 1.38, ez0 = hz0, ez1 = hz0 + 4.7;
+    const platE = new THREE.Mesh(new THREE.BoxGeometry(ex1 - ex0, PLAT, ez1 - ez0), matPorch);
+    platE.position.set((ex0 + ex1) / 2, PLAT / 2, (ez0 + ez1) / 2);
+    platE.castShadow = platE.receiveShadow = true; scene.add(platE);
+    addSnowable(platE, PLAT / 2 + .01, 1.1);
+    for(let i = 0; i < 2; i++){
+      const h = .18 * (i + 1), x = ex1 + (i + .5) * .32;
+      const s = new THREE.Mesh(new THREE.BoxGeometry(.32, h, ez1 - ez0), matPorch);
+      s.position.set(x, h / 2, (ez0 + ez1) / 2);
+      s.castShadow = s.receiveShadow = true; scene.add(s);
+      const nose = new THREE.Mesh(new THREE.BoxGeometry(.07, .04, ez1 - ez0 + .04), matNose);
+      nose.position.set(x + .12, h + .005, (ez0 + ez1) / 2); scene.add(nose);
+    }
+  }
   /* ---- баня ---- */
   const bath = extr(G.bath, 2.7, matBath, 0);
   {
