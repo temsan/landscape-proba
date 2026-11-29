@@ -329,6 +329,56 @@ function buildTextures(){
   });
   TEX.barkPine.repeat.set(1.2, 3);
 
+
+  /* ---------------- фасад: панели с горизонтальными швами ---------------- */
+  TEX.siding = makeTex(512, 512, (x, w, h) => {
+    const r = rnd(7201);
+    x.fillStyle = "#c4bdae"; x.fillRect(0, 0, w, h);
+    const rows = 3, rh = h / rows;
+    for(let i = 0; i < rows; i++){
+      const g = 186 + r() * 18;
+      x.fillStyle = `rgb(${g | 0},${(g - 6) | 0},${(g - 18) | 0})`;
+      x.fillRect(0, i * rh + 1.5, w, rh - 3);
+      /* шов */
+      x.fillStyle = "rgba(96,90,80,.8)"; x.fillRect(0, i * rh, w, 2.6);
+      x.fillStyle = "rgba(255,255,255,.35)"; x.fillRect(0, i * rh + 2.2, w, 1.2);
+      /* вертикальные стыки панелей */
+      const joints = 2;
+      for(let j = 0; j < joints; j++){
+        const px = ((i * 0.37 + j / joints) % 1) * w;
+        x.fillStyle = "rgba(120,114,102,.35)"; x.fillRect(px, i * rh + 2, 1.4, rh - 3);
+      }
+      /* лёгкая фактура */
+      for(let k = 0; k < 700; k++){
+        x.fillStyle = r() > .5 ? "rgba(255,255,255,.05)" : "rgba(110,104,92,.05)";
+        x.fillRect(r() * w, i * rh + 2 + r() * (rh - 4), 1 + r() * 2, 1 + r() * 2);
+      }
+    }
+    grain(x, w, h, 2600, .05, 2);
+  });
+  TEX.siding.repeat.set(1, 1);
+
+  /* ---------------- цоколь: кирпич ---------------- */
+  TEX.brick = makeTex(256, 256, (x, w, h) => {
+    const r = rnd(7202);
+    x.fillStyle = "#b9b3a6"; x.fillRect(0, 0, w, h);
+    const rows = 8, rh = h / rows, cols = 4, bw = w / cols;
+    for(let j = 0; j < rows; j++){
+      const off = (j % 2) ? bw / 2 : 0;
+      for(let i = -1; i <= cols; i++){
+        const g = 78 + r() * 34;
+        x.fillStyle = `rgb(${g | 0},${(g * .72) | 0},${(g * .62) | 0})`;
+        x.fillRect(i * bw + off + 1.5, j * rh + 1.5, bw - 3, rh - 3);
+        for(let k = 0; k < 14; k++){
+          x.fillStyle = r() > .5 ? "rgba(255,255,255,.06)" : "rgba(0,0,0,.08)";
+          x.fillRect(i * bw + off + 2 + r() * (bw - 4), j * rh + 2 + r() * (rh - 4), 1 + r() * 3, 1 + r() * 2);
+        }
+      }
+    }
+    grain(x, w, h, 1600, .07, 2);
+  });
+  TEX.brick.repeat.set(2, 2);
+
   /* ---------------- снег ---------------- */
   TEX.snowGround = makeTex(512, 512, (x, w, h) => {
     const r = rnd(7011);

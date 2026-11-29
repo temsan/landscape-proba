@@ -487,7 +487,7 @@ function init3d(){
   const matDeck = std({map:TEX.deck, roughness:.7});
   const matDeckSide = std({map:TEX.deck.clone(), color:colS("#c2ac92"), roughness:.82});
   matDeckSide.map.center.set(.5,.5); matDeckSide.map.rotation = Math.PI/2; matDeckSide.map.repeat.set(1.6,2.6); matDeckSide.map.needsUpdate = true;
-  const matWall = std({map:TEX.plaster, roughness:.85});
+  const matWall = std({map:TEX.siding, roughness:.78, metalness:.02});
   const matRoof = std({map:TEX.roof, roughness:.52, metalness:.28, envMapIntensity:.55});
   const matBath = std({map:TEX.bark, color:colS("#c9b79a"), roughness:.8});
   const matBathRoof = std({color:colS("#4a4e52"), roughness:.62, metalness:.18, envMapIntensity:.5});
@@ -590,7 +590,7 @@ function init3d(){
   const house = extr(G.house, wallH, matWall, 0);
   /* цоколь: полоса камня по периметру, как на фото */
   {
-    const plinthMat = std({map:TEX.stone, color:colS("#7d6a5d"), roughness:.88});
+    const plinthMat = std({map:TEX.brick, color:colS("#8a7f74"), roughness:.9});
     const ph = .62, th = .08;
     for(const [x0, z0, x1, z1] of [[hx0, hz0, hx1, hz0], [hx1, hz0, hx1, hz1], [hx1, hz1, hx0, hz1], [hx0, hz1, hx0, hz0]]){
       const L = Math.hypot(x1 - x0, z1 - z0);
@@ -598,6 +598,16 @@ function init3d(){
       b.position.set((x0 + x1) / 2, ph / 2, (z0 + z1) / 2);
       b.rotation.y = -Math.atan2(z1 - z0, x1 - x0);
       b.castShadow = b.receiveShadow = true; scene.add(b);
+    }
+    /* фриз под кровлей — тёмная полоса, как на фото */
+    const friezeMat = std({map:TEX.siding, color:colS("#9b968c"), roughness:.82});
+    const fh = 1.05;
+    for(const [x0, z0, x1, z1] of [[hx0, hz0, hx1, hz0], [hx1, hz0, hx1, hz1], [hx1, hz1, hx0, hz1], [hx0, hz1, hx0, hz0]]){
+      const L = Math.hypot(x1 - x0, z1 - z0);
+      const f = new THREE.Mesh(new THREE.BoxGeometry(L + .06, fh, .07), friezeMat);
+      f.position.set((x0 + x1) / 2, wallH - fh / 2, (z0 + z1) / 2);
+      f.rotation.y = -Math.atan2(z1 - z0, x1 - x0);
+      f.castShadow = f.receiveShadow = true; scene.add(f);
     }
   }
   {
