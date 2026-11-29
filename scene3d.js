@@ -582,6 +582,9 @@ function init3d(){
     /* труба */
     const chim = new THREE.Mesh(new THREE.BoxGeometry(.6,1.5,.6), std({map:TEX.plaster, roughness:.9, color:colS("#a89c8c")}));
     chim.position.set(hx0+2.2, wallH+1.6, hz1-2.0); chim.castShadow = true; scene.add(chim);
+    const capMat = std({color:colS("#3c4044"), roughness:.5, metalness:.4});
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(.74,.09,.74), capMat);
+    cap.position.set(hx0+2.2, wallH+2.38, hz1-2.0); cap.castShadow = true; scene.add(cap);
   }
   /* окна и двери */
   {
@@ -609,6 +612,28 @@ function init3d(){
           }
         }
       }
+    }
+    /* подоконники и водосточные трубы */
+    const sillMat = std({color:colS("#d9d5cc"), roughness:.7});
+    for(let x = hx0+1.6; x < hx1-1.0; x += 2.55){
+      for(const [z, off] of [[hz1, .1],[hz0, -.1]]){
+        const sill = new THREE.Mesh(new THREE.BoxGeometry(1.3,.08,.2), sillMat);
+        sill.position.set(x, .86, z + off); sill.castShadow = true; scene.add(sill);
+      }
+    }
+    for(let z = hz0+1.6; z < hz1-1.0; z += 2.55){
+      for(const [x, off] of [[hx0, -.1],[hx1, .1]]){
+        if(off < 0 && Math.abs(z - 1.1) < .9) continue;
+        const sill = new THREE.Mesh(new THREE.BoxGeometry(.2,.08,1.3), sillMat);
+        sill.position.set(x + off, .86, z); sill.castShadow = true; scene.add(sill);
+      }
+    }
+    const pipeMat = std({color:colS("#4a4e52"), roughness:.5, metalness:.4});
+    for(const [px,pz] of [[hx0-.12,hz0+.14],[hx1+.12,hz0+.14],[hx0-.12,hz1-.14],[hx1+.12,hz1-.14]]){
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,wallH-.1,10), pipeMat);
+      pipe.position.set(px, (wallH-.1)/2 + .1, pz); pipe.castShadow = true; scene.add(pipe);
+      const shoe = new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,.35,10), pipeMat);
+      shoe.position.set(px, .18, pz); shoe.castShadow = true; scene.add(shoe);
     }
     /* вход с крыльца: остеклённая дверь на западном фасаде, как в натуре */
     const doorFrameMat = std({color:colS("#e6e3da"), roughness:.5});
