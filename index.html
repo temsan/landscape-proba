@@ -1,0 +1,818 @@
+<title>Участок «Проба»</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=PT+Sans+Narrow:wght@400;700&family=Golos+Text:wght@400;500;600&family=Unbounded:wght@500;700&display=swap">
+<style>
+/* Layout: инженерный стол — слева реестр листов, в центре лист А3 в масштабе, сверху вкладки разделов */
+:root{
+  --bg:#eef1ec; --surface:#f8faf6; --line:#cdd5cb; --fg:#1b261f; --muted:#5d6b61;
+  --accent:#2f6b45; --accent-ink:#ffffff; --warn:#b26a00; --warn-bg:#fff1d6;
+  --crit:#b3261e; --crit-bg:#fde4e1; --ok:#2f6b45; --ok-bg:#e1f0e5;
+  --paper:#ffffff; --ink:#111111; --todo:#ffd666;
+  --f-display:"Unbounded","Golos Text",system-ui,sans-serif;
+  --f-body:"Golos Text",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-gost:"PT Sans Narrow","Arial Narrow",Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#121814; --surface:#1a221d; --line:#2e3a32; --fg:#e4ebe5; --muted:#9aa89e;
+  --accent:#6fbf8b; --accent-ink:#0d1a12; --warn:#f0b04a; --warn-bg:#3a2b10;
+  --crit:#ff8a80; --crit-bg:#3d1a17; --ok:#6fbf8b; --ok-bg:#163021; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121814; --surface:#1a221d; --line:#2e3a32; --fg:#e4ebe5; --muted:#9aa89e;
+  --accent:#6fbf8b; --accent-ink:#0d1a12; --warn:#f0b04a; --warn-bg:#3a2b10;
+  --crit:#ff8a80; --crit-bg:#3d1a17; --ok:#6fbf8b; --ok-bg:#163021; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--f-body);margin:0}
+.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-width:1500px;margin:0 auto}
+header.top{padding-block:22px 10px;display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;justify-content:space-between}
+.brand small{display:block;color:var(--muted);font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.brand h1{font:700 clamp(20px,3vw,30px)/1.15 var(--f-display);margin:2px 0 0;text-wrap:balance}
+.brand .code{font:600 13px var(--f-body);color:var(--accent);letter-spacing:.04em}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+nav.tabs button{font:500 14px var(--f-body);border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:8px 14px;border-radius:999px;cursor:pointer;display:flex;gap:6px;align-items:center}
+nav.tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+nav.tabs .n{font-size:12px;background:var(--crit);color:#fff;border-radius:999px;padding:0 7px}
+button:focus-visible,input:focus-visible,.sheet-item:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+section.view{padding-block:10px 40px}
+/* ---- album ---- */
+.album{display:grid;grid-template-columns:280px minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:860px){.album{grid-template-columns:minmax(0,1fr)}}
+.reg{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;position:sticky;top:12px}
+@media (max-width:860px){.reg{position:static}}
+.reg h3{font:600 12px var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:10px 4px 6px}
+.reg h3:first-child{margin-top:0}
+.sheet-item{display:grid;grid-template-columns:44px 1fr;gap:8px;padding:7px 8px;border-radius:6px;cursor:pointer;font-size:14px;line-height:1.3;border:1px solid transparent}
+.sheet-item:hover{background:var(--bg)}
+.sheet-item[aria-current="true"]{border-color:var(--accent);background:var(--bg)}
+.sheet-item .no{font:600 12px var(--f-body);color:var(--muted);font-variant-numeric:tabular-nums;padding-top:1px}
+.reg .opts{border-top:1px solid var(--line);margin-top:10px;padding-top:10px;display:grid;gap:8px;font-size:13px}
+.reg label{display:flex;gap:8px;align-items:center;cursor:pointer}
+.viewer{min-width:0}
+.vbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.vbar .t{font-weight:600}
+.vbar .t span{color:var(--muted);font-weight:400}
+.ctl{display:flex;gap:4px}
+.ctl button{border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:6px;min-width:34px;height:32px;cursor:pointer;font:500 14px var(--f-body)}
+.stage{background:#59615b;border-radius:10px;overflow:hidden;position:relative;aspect-ratio:420/297;max-width:100%;touch-action:none;cursor:grab}
+.stage.drag{cursor:grabbing}
+.stage svg{position:absolute;inset:0;width:100%;height:100%;transform-origin:0 0}
+.hint{font-size:12.5px;color:var(--muted);margin-top:6px}
+/* svg sheet text */
+.g{font-family:var(--f-gost);font-style:italic;fill:var(--ink)}
+.todo-on .todo{fill:#8a5a00}
+.todo-on .todo-bg{fill:var(--todo);opacity:.55}
+.todo-bg{fill:transparent}
+.fo{font-family:var(--f-gost);font-style:italic;color:var(--ink);font-size:2.5px;line-height:1.25}
+.fo h4{font-size:3.5px;margin:0 0 1.2px;font-weight:400;text-align:center}
+.fo table{border-collapse:collapse;width:100%}
+.fo table{border:.5px solid var(--ink)}
+.fo td,.fo th{border:.12px solid var(--ink);padding:.5px .8px;vertical-align:top;font-weight:400}
+.fo th{text-align:center;vertical-align:middle;height:8px}
+.fo td.c{text-align:center}
+.fo tr.grp td{text-align:center;text-decoration:underline}
+.fo .lat{font-size:2.2px;opacity:.85}
+.fo ol{margin:0;padding-left:3px}
+.fo li{margin-bottom:.6px}
+.todo-on .fo .tdo{background:var(--todo)}
+/* ---- seasons ---- */
+.seasons{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px}
+@media (max-width:960px){.seasons{grid-template-columns:minmax(0,1fr)}}
+.mctl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:12px}
+.g3{position:relative;aspect-ratio:16/10;border-radius:10px;overflow:hidden;background:#9cc6e8;max-width:100%;touch-action:none}
+.g3 canvas{display:block;width:100%!important;height:100%!important;cursor:grab}
+.g3 .badge{position:absolute;left:12px;top:12px;right:12px;width:fit-content;background:rgba(10,20,14,.72);color:#fff;font:600 13px var(--f-body);padding:5px 10px;border-radius:6px;pointer-events:none}
+.g3 .pinfo{position:absolute;left:12px;bottom:12px;max-width:min(340px,calc(100% - 24px));background:rgba(10,20,14,.82);color:#fff;padding:8px 12px;border-radius:8px;font-size:13px;display:grid;gap:2px}
+.g3 .pinfo i{opacity:.75}
+.timebar{display:flex;gap:10px;align-items:center;flex:1 1 280px;font-size:13px}
+.timebar input{flex:1;min-width:0;accent-color:var(--accent)}
+.timebar output{font-variant-numeric:tabular-nums;min-width:3em}
+.qsel{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
+.qsel select{font:inherit;font-size:13px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg)}
+button.chip{font:inherit;color:inherit;cursor:pointer}
+.months{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;flex:1 1 360px}
+.months button{border:0;background:var(--surface);color:var(--fg);font:500 12px var(--f-body);padding:7px 0;cursor:pointer;border-radius:4px}
+.months button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--surface);color:var(--fg);padding:7px 12px;cursor:pointer;font:500 13px var(--f-body)}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.now h3{font:600 16px var(--f-body);margin:0 0 4px}
+.now .sub{color:var(--muted);font-size:13px;margin-bottom:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;gap:6px;align-items:center;font-size:13px;background:var(--surface);border:1px solid var(--line);padding:4px 9px;border-radius:999px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.cal{margin-top:22px;overflow-x:auto}
+.cal table{border-collapse:separate;border-spacing:2px;font-size:12.5px;min-width:640px;width:100%}
+.cal th{font-weight:500;color:var(--muted);text-align:center}
+.cal th.m-on{color:var(--fg);font-weight:700}
+.cal td.nm{white-space:nowrap;padding-right:8px;font-size:13px}
+.cal td.nm span{color:var(--muted);font-variant-numeric:tabular-nums;margin-right:6px}
+.cal td.cell{height:18px;border-radius:3px;background:var(--bg)}
+.cal td.m-on{outline:2px solid var(--fg);outline-offset:-1px}
+.cal .bar td{height:auto;vertical-align:bottom;padding:0}
+.cal .bar div{background:var(--accent);border-radius:2px 2px 0 0;margin:0 2px;opacity:.75}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--muted);margin-top:8px}
+.legend span{display:inline-flex;gap:5px;align-items:center}
+/* ---- budget ---- */
+.budget{display:grid;gap:18px}
+.big{display:flex;flex-wrap:wrap;gap:12px 36px;align-items:baseline}
+.big .v{font:700 clamp(26px,4vw,40px)/1 var(--f-display);font-variant-numeric:tabular-nums}
+.big .l{font-size:13px;color:var(--muted)}
+.stack{display:flex;height:46px;border-radius:8px;overflow:hidden;gap:2px}
+.stack div{min-width:2px;position:relative;cursor:default;transition:flex-grow .4s}
+.blist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.bi{display:grid;grid-template-columns:12px 1fr auto;gap:8px;align-items:center;font-size:14px;padding:8px 10px;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.bi b{font-variant-numeric:tabular-nums;font-weight:600}
+.bi i{font-style:normal;color:var(--muted);font-size:12px;display:block}
+.bopts{display:flex;flex-wrap:wrap;gap:10px 22px;font-size:14px}
+.bopts label{display:flex;gap:8px;align-items:center;cursor:pointer}
+.bopts input[type=number]{width:110px;font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg)}
+.note{font-size:13px;color:var(--muted);max-width:80ch}
+.callout{border-left:3px solid var(--crit);background:var(--crit-bg);padding:10px 14px;border-radius:0 8px 8px 0;font-size:14px;max-width:80ch}
+h2.sec{font:700 18px var(--f-display);margin:6px 0 12px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+<header class="top">
+  <div class="brand">
+    <small>Садоводческий массив «Проба» · Санкт‑Петербург · 2026</small>
+    <h1>Благоустройство и озеленение участка</h1>
+    <span class="code">Комплекты 2026‑01‑ГП и 2026‑01‑ЭН · стадия Р</span>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-v="seasons" aria-selected="true">3D‑сад</button>
+    <button role="tab" data-v="album" aria-selected="false">Альбом по ГОСТ</button>
+    <button role="tab" data-v="budget" aria-selected="false">Стоимость</button>
+  </nav>
+</header>
+
+<section class="view" id="v-album" hidden>
+  <div class="album">
+    <aside class="reg" id="reg"></aside>
+    <div class="viewer">
+      <div class="vbar">
+        <div class="t" id="vt"></div>
+        <div class="ctl">
+          <button id="prev" aria-label="Предыдущий лист">←</button>
+          <button id="next" aria-label="Следующий лист">→</button>
+          <button id="zo" aria-label="Уменьшить">−</button>
+          <button id="zr" aria-label="Вписать лист">1:1</button>
+          <button id="zi" aria-label="Увеличить">+</button>
+        </div>
+      </div>
+      <div class="stage" id="stage"><svg id="sheet" viewBox="0 0 420 297" xmlns="http://www.w3.org/2000/svg"></svg></div>
+      <div class="hint">Лист А3 (420×297 мм) в рамке по ГОСТ Р 21.101‑2020. Колесо мыши или кнопки «+/−» меняют масштаб, перетаскивание сдвигает лист, стрелки ← → листают.</div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-seasons">
+  <div class="seasons">
+    <div>
+      <div class="g3" id="g3"><div class="badge" id="hud">Загрузка 3D…</div><div class="pinfo" id="pinfo" hidden></div></div>
+      <div class="mctl">
+        <div class="timebar"><label for="day">Сезон</label><input type="range" id="day" min="0" max="364" step="1" value="120"><output id="dayOut">30 апр</output></div>
+        <label class="qsel">Качество
+          <select id="quality"><option value="0">лёгкое</option><option value="1">среднее</option><option value="2" selected>высокое</option></select>
+        </label>
+      </div>
+      <div class="mctl"><div class="months" id="months"></div></div>
+      <div class="mctl">
+        <div class="timebar"><label for="hour">Время</label><input type="range" id="hour" min="0" max="24" step="0.25" value="13"><output id="hourOut">13:00</output></div>
+        <div class="seg" id="todSeg"><button data-h="7">Утро</button><button data-h="13" aria-pressed="true">День</button><button data-h="20">Вечер</button><button data-h="23.5">Ночь</button></div>
+      </div>
+      <div class="mctl"><div class="seg" id="camSeg"><button data-c="bird" aria-pressed="true">Птичий полёт</button><button data-c="top">Сверху</button><button data-c="terrace">От террасы</button><button data-c="gate">От калитки</button><button data-c="close">У цветников</button><button data-c="sky">К небу</button><button data-c="moon">Луна</button></div></div>
+      <p class="note">Ползунок «Сезон» переводит сад в любую дату года: листва распускается, трава стрижётся, осенью деревья краснеют, зимой ложится снег. Освещение физическое: солнце считается по широте Санкт‑Петербурга для выбранного дня и часа, поэтому в июне в полночь сумерки, а в декабре темнеет к 16:00. Ночью зажигаются прожекторы из комплекта ЭН и окна дома.</p>
+    </div>
+    <div class="now" id="now"></div>
+  </div>
+  <div class="cal" id="cal"></div>
+  <div class="legend">
+    <span><i class="dot" style="background:#f4f2ea"></i>цветение (цвет соответствует окраске)</span>
+    <span><i class="dot" style="background:#b3262b"></i>плоды</span>
+    <span><i class="dot" style="background:#d4562a"></i>осенняя окраска</span>
+    <span><i class="dot" style="background:#8fae7c"></i>облиственность</span>
+    <span><i class="dot" style="background:#2f5d3f"></i>хвоя круглый год</span>
+  </div>
+  <p class="note">Сроки фаз даны ориентировочно для Ленинградской области. Столбики над таблицей показывают, сколько позиций ведомости декоративны цветением, плодами или окраской в каждом месяце.</p>
+</section>
+
+<section class="view" id="v-budget" hidden>
+  <h2 class="sec">Предварительный расчёт стоимости</h2>
+  <div class="budget">
+    <div class="big" id="big"></div>
+    <div class="stack" id="stack"></div>
+    <div class="blist" id="blist"></div>
+    <div class="bopts">
+      <label><input type="checkbox" id="super" checked> Учесть авторский надзор, 10 % от стоимости растений</label>
+      <label>Доставка, ₽ <input type="number" id="deliv" value="0" min="0" step="1000"></label>
+    </div>
+    <p class="note">Источник: «Ассортиментная ведомость» исходного проекта. Цены предварительные, на текущий сезон. Пихта корейская уже куплена и в итог не входит. Грунт (249 000 ₽) обходится дороже всех хвойных вместе. Строки «Камни» и «Доставка из питомника» в исходнике не заполнены. Расчёт стоимости не входит в состав комплекта ГП и приложен к нему отдельным документом.</p>
+  </div>
+</section>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="vendor/BufferGeometryUtils.js"></script>
+<script src="textures.js"></script>
+<script src="scene3d.js"></script>
+<script>
+/* ===================== ДАННЫЕ ===================== */
+const OBJ = {code:"2026‑01", site:"Садоводческий массив «Проба». Участок № [уточнить]",
+  title:"Благоустройство и озеленение участка", org:"Ландшафтный дизайнер\nСмирнова Е.", dev:"Смирнова"};
+
+// Ведомость элементов озеленения + данные для календаря
+// ph: [от, до, тип, цвет]; месяцы 0–11
+const LEAF="#8fae7c", EVER="#2f5d3f", W="#f4f2ea";
+const P = [
+ {pos:1, ru:"Сосна обыкновенная", lat:"Pinus sylvestris", g:"Деревья", q:3, pr:12000, ph:[[0,11,"ever",EVER]]},
+ {pos:2, ru:"Сосна горная «Pumilio»", lat:"Pinus mugo var. pumilio", g:"Кустарники", q:8, pr:20000, ph:[[0,11,"ever",EVER]]},
+ {pos:3, ru:"Пихта корейская", lat:"Abies koreana", g:"Деревья", q:1, pr:25000, bought:true, ph:[[0,11,"ever",EVER],[5,8,"fruit","#6a4c9c"]], note:"Приобретена"},
+ {pos:4, ru:"Туя западная «Smaragd»", lat:"Thuja occidentalis 'Smaragd'", g:"Деревья", q:5, pr:8000, ph:[[0,11,"ever",EVER]]},
+ {pos:5, ru:"Ирга Ламарка", lat:"Amelanchier lamarckii", g:"Деревья", q:1, pr:33000, ph:[[4,9,"leaf",LEAF],[4,4,"bloom",W],[6,6,"fruit","#3a2a55"],[8,9,"autumn","#d4562a"]], note:"Многоствольная форма"},
+ {pos:6, ru:"Сирень обыкновенная «Красавица Москвы»", lat:"Syringa vulgaris 'Krasavitsa Moskvy'", g:"Кустарники", q:7, pr:14000, ph:[[4,9,"leaf",LEAF],[4,5,"bloom","#ece2f2"]]},
+ {pos:7, ru:"Боярышник Арнольда, «Тоба»", lat:"Crataegus arnoldiana, C. × mordenensis 'Toba'", g:"Деревья", q:5, pr:13000, ph:[[4,9,"leaf",LEAF],[5,5,"bloom",W],[7,9,"fruit","#b3262b"]]},
+ {pos:8, ru:"Бересклет европейский", lat:"Euonymus europaeus", g:"Кустарники", q:3, pr:10000, ph:[[4,9,"leaf",LEAF],[8,9,"fruit","#e0548a"],[9,9,"autumn","#b0304a"]]},
+ {pos:9, ru:"Чубушник «Зоя Космодемьянская»", lat:"Philadelphus 'Zoya Kosmodemyanskaya'", g:"Кустарники", q:3, pr:3000, ph:[[4,9,"leaf",LEAF],[5,6,"bloom",W]]},
+ {pos:10, ru:"Спирея берёзолистная «Тор»", lat:"Spiraea betulifolia 'Tor'", g:"Кустарники", q:5, pr:700, ph:[[4,9,"leaf",LEAF],[5,5,"bloom",W],[8,9,"autumn","#d08a2a"]]},
+ {pos:11, ru:"Гортензия метельчатая «Литтл Фреска»", lat:"Hydrangea paniculata", g:"Кустарники", q:6, pr:4000, ph:[[4,9,"leaf",LEAF],[6,6,"bloom",W],[7,8,"bloom","#e8a7b5"],[9,9,"fruit","#c9a58a"]], note:"Латинское название сорта уточнить", todo:true},
+ {pos:12, ru:"Гортензия метельчатая «Скайфолл»", lat:"Hydrangea paniculata 'Skyfall'", g:"Кустарники", q:1, pr:6000, ph:[[4,9,"leaf",LEAF],[6,8,"bloom",W]]},
+ {pos:13, ru:"Кизильник блестящий", lat:"Cotoneaster lucidus", g:"Кустарники", q:10, pr:500, ph:[[4,9,"leaf",LEAF],[5,5,"bloom","#e8c4c4"],[8,9,"autumn","#a8322e"]]},
+ {pos:14, ru:"Сирень Мейера «Пинк»", lat:"Syringa meyeri", g:"Кустарники", q:6, pr:3000, ph:[[4,9,"leaf",LEAF],[4,5,"bloom","#d77fb0"],[7,8,"bloom","#d77fb0"]], note:"Сорт уточнить", todo:true},
+ {pos:15, ru:"Бересклет крылатый", lat:"Euonymus alatus", g:"Кустарники", q:1, pr:12000, ph:[[4,9,"leaf",LEAF],[8,9,"autumn","#c2183b"]]},
+ {pos:16, ru:"Молиния голубая «Хайдебраут»", lat:"Molinia caerulea 'Heidebraut'", g:"Многолетники и злаки", q:30, pr:700, ph:[[4,9,"leaf",LEAF],[7,8,"bloom","#b9a46a"],[9,10,"autumn","#d9b44a"]]},
+ {pos:17, ru:"Котовник Фассена «Кит‑Кэт»", lat:"Nepeta × faassenii 'Kit Kat'", g:"Многолетники и злаки", q:30, pr:600, ph:[[4,9,"leaf",LEAF],[5,8,"bloom","#8c86d6"]]},
+ {pos:18, ru:"Земляника садовая", lat:"Fragaria × ananassa", g:"Многолетники и злаки", q:20, pr:200, ph:[[4,9,"leaf",LEAF],[4,5,"bloom",W],[6,6,"fruit","#d0312d"]], note:"Сорт уточнить", todo:true},
+ {pos:19, ru:"Яблоня домашняя", lat:"Malus domestica", g:"Деревья", q:2, pr:5000, ph:[[4,9,"leaf",LEAF],[4,4,"bloom","#f1d0d8"],[7,8,"fruit","#c9412e"]], note:"Сорт уточнить", todo:true},
+ {pos:20, ru:"Смородина, крыжовник", lat:"Ribes spp., Ribes uva‑crispa", g:"Кустарники", q:5, pr:1500, ph:[[4,9,"leaf",LEAF],[4,4,"bloom","#c8d08a"],[6,6,"fruit","#5a1e2e"]]},
+];
+
+const PAVE = [
+ {pos:1, n:"Тротуарная плитка «Мюнхен» Б.2.Фсм.6, коллекция «Искусственный камень», цвет «Шунгит», толщина 60 мм — дорожки и площадки", t:"1", a:"40,00", note:"Зона 8"},
+ {pos:2, n:"То же — парковка", t:"2", a:"25,00", note:"Зона 9"},
+ {pos:"2а", n:"То же — площадка мангальной зоны", t:"1", a:"24,75", note:"Зона 2 по экспликации"},
+ {pos:3, n:"Мульча из сосновой коры средней и крупной фракции — цветники", t:"3", a:"133,00", note:"Зоны 4–7, 10"},
+ {pos:4, n:"Газон рулонный", t:"—", a:"105,00", note:"См. ведомость озеленения"},
+ {pos:5, n:"Бордюр тротуарный БР 100.20.8", t:"—", a:"62,50 м", note:"Длина, м"},
+ {pos:6, n:"Бордюр тротуарный БР 50.21.4", t:"—", a:"32,00 м", note:"Длина, м"},
+];
+
+// Спецификация ЭН (форма по ГОСТ 21.110‑2013)
+const SPEC = [
+ {p:"1", n:"Прожектор грунтовый LIM, LED GU10, 220 В, 3–9 Вт, IP65, цвет антрацит", t:"арт. 6011.02", u:"шт.", q:"12"},
+ {p:"2", n:"Светильник RUB L, LED CREE 10 Вт, 3000 K, 613 лм, IP65, цвет антрацит", t:"арт. 1299.02", u:"шт.", q:"2"},
+ {p:"3", n:"Лампа светодиодная GU10, 2,4 Вт, 230 В, 2700 K", t:"", u:"шт.", q:"12"},
+ {p:"4", n:"Кабель силовой медный 3×1,5 мм², 0,66 кВ", t:"ВВГнг(А)‑LS 3×1,5", u:"м", q:"102"},
+ {p:"5", n:"Труба гофрированная ПНД d25 мм, тяжёлая, для прокладки в земле, с зондом", t:"", u:"м", q:"102"},
+ {p:"6", n:"Столбик разветвительный FORMA", t:"", u:"шт.", q:"1"},
+ {p:"7", n:"Выключатель уличный IP44", t:"", u:"шт.", q:"1"},
+ {p:"8", n:"Автоматический выключатель дифференциального тока 1P+N, 6 А, 30 мА, тип A", t:"", u:"шт.", q:"1"},
+];
+
+/* ===================== ЛИСТЫ ===================== */
+const SHEETS = [
+ {set:"ГП", no:1, name:"Общие данные", kind:"gp-od"},
+ {set:"ГП", no:2, name:"Схема планировочной организации участка", kind:"img", img:"img/genplan_d.jpg", lg:"gp", scale:"1:100"},
+ {set:"ГП", no:3, name:"Разбивочный план. Сводный план инженерных сетей", kind:"img", img:"img/dims_d.jpg", lg:"dims", scale:"1:100"},
+ {set:"ГП", no:4, name:"План озеленения", kind:"img", img:"img/dendro_d.jpg", lg:"dendro", scale:"1:100"},
+ {set:"ГП", no:5, name:"Ведомость элементов озеленения", kind:"gp-green"},
+ {set:"ГП", no:6, name:"План покрытий", kind:"img", img:"img/cover_scheme_d.jpg", lg:"cover", scale:"1:100"},
+ {set:"ГП", no:7, name:"Ведомость покрытий. Конструкции покрытий", kind:"gp-pave"},
+ {set:"ЭН", no:1, name:"Общие данные. Спецификация оборудования", kind:"en-od"},
+ {set:"ЭН", no:2, name:"План сетей наружного освещения", kind:"img", img:"img/light_d.jpg", lg:"light", scale:"1:100"},
+];
+
+/* ===================== УСЛОВНЫЕ ОБОЗНАЧЕНИЯ (ГОСТ 21.204‑2020) ===================== */
+const DEFS=`<defs>
+ <pattern id="pGrid" width="2" height="2" patternUnits="userSpaceOnUse"><path d="M0 0H2M0 0V2" stroke="#111" stroke-width=".15" fill="none"/></pattern>
+ <pattern id="pGrass" width="2.4" height="1.6" patternUnits="userSpaceOnUse"><path d="M.4 1.3l.3-.8M.9 1.3l-.1-.9M1.6 .7l.3-.5" stroke="#111" stroke-width=".15" fill="none"/></pattern>
+ <pattern id="pDots" width="1.6" height="1.6" patternUnits="userSpaceOnUse"><circle cx=".8" cy=".8" r=".3" fill="none" stroke="#111" stroke-width=".12"/></pattern>
+ <pattern id="pHatch" width="1.2" height="1.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V1.2" stroke="#111" stroke-width=".15"/></pattern>
+ <pattern id="pGrid2" width="1.8" height="1.8" patternUnits="userSpaceOnUse"><path d="M0 0H1.8M0 0V1.8M0 0L1.8 1.8" stroke="#111" stroke-width=".12" fill="none"/></pattern>
+ <pattern id="pDeck" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M0 .5H1" stroke="#111" stroke-width=".12"/></pattern>
+</defs>`;
+function gl(k,cx,cy){
+  const x0=cx-7,x1=cx+7,r=(f,stroke=".3")=>`<rect x="${x0}" y="${cy-2.2}" width="14" height="4.4" fill="${f}" stroke="#111" stroke-width="${stroke}"/>`;
+  const ln=(c,w,da="")=>`<line x1="${x0}" y1="${cy}" x2="${x1}" y2="${cy}" stroke="${c}" stroke-width="${w}" ${da?`stroke-dasharray="${da}"`:""}/>`;
+  switch(k){
+   case"border":return ln("#111",.6,"4 .8 .5 .8 .5 .8");
+   case"fence":return ln("#111",.25)+[0,2,4,6,8,10,12,14].map(i=>`<circle cx="${x0+i}" cy="${cy}" r=".35" fill="#111"/>`).join("");
+   case"bldg":return `<rect x="${x0+2}" y="${cy-2.2}" width="10" height="4.4" fill="url(#pHatch)" stroke="#111" stroke-width=".5"/>`;
+   case"pave":return r("url(#pGrid)");
+   case"pave2":return r("url(#pGrid2)");
+   case"lawn":return r("url(#pGrass)");
+   case"lawnc":return r("#7cf06e")+r("url(#pGrass)");
+   case"mulch":return r("url(#pDots)");
+   case"mulchc":return r("#8b5a33")+r("url(#pDots)");
+   case"tree":return `<circle cx="${cx}" cy="${cy}" r="2.2" fill="#fff" stroke="#111" stroke-width=".3"/><circle cx="${cx}" cy="${cy}" r=".35" fill="#111"/>`;
+   case"conif":return gostPlant("conif",cx,cy,2.3,.25);
+   case"shrub":return gostPlant("shrub",cx,cy,2.1,.25);
+   case"conifS":return gostPlant("conifS",cx,cy,2.1,.25);
+   case"hedge":return hedgeStrip([cx-6,cy],[cx+6,cy]);
+   case"fence":return ln("#111",.25)+[-5,0,5].map(d=>`<path d="M${cx+d-.7} ${cy-.7}L${cx+d+.7} ${cy+.7}M${cx+d-.7} ${cy+.7}L${cx+d+.7} ${cy-.7}" stroke="#111" stroke-width=".25"/>`).join("");
+   case"pt":return `<circle cx="${cx}" cy="${cy}" r=".8" fill="#111"/>`+`<text class="g" x="${cx+1.4}" y="${cy-1}" font-size="3.5">3</text>`;
+   case"deck":return r("url(#pDeck)");
+   case"mangal":return r("#fff")+`<text class="g" x="${cx}" y="${cy+.9}" font-size="2.4" text-anchor="middle">?</text>`;
+   case"zone":return `<rect x="${cx-2.2}" y="${cy-2.2}" width="4.4" height="4.4" fill="#fff" stroke="#111" stroke-width=".25"/><text class="g" x="${cx}" y="${cy+1}" font-size="2.6" text-anchor="middle">8</text>`;
+   case"level":return `<path d="M${cx-3.8} ${cy+.6}H${cx-2.2}M${cx-3} ${cy-.2}V${cy+1.4}" stroke="#111" stroke-width=".2"/><text class="g" x="${cx-1.8}" y="${cy-.2}" font-size="2.2">28,76</text>`;
+   case"well":return `<circle cx="${cx}" cy="${cy}" r="1.4" fill="#fff" stroke="#111" stroke-width=".25"/><circle cx="${cx}" cy="${cy}" r=".5" fill="#111"/>`;
+   case"cab1":return ln("#111",.5);
+   case"cab2":return ln("#111",.4,"2.4 .8");
+   case"cab3":return ln("#111",.4,"4 .8 .6 .8");
+   case"perenn":return `<ellipse cx="${cx}" cy="${cy}" rx="5" ry="2" fill="url(#pDots)" stroke="#111" stroke-width=".25" stroke-dasharray=".6 .4"/>`;
+   case"pos":return `<line x1="${cx-6}" y1="${cy+2}" x2="${cx-2}" y2="${cy}" stroke="#111" stroke-width=".15"/><line x1="${cx-2}" y1="${cy}" x2="${cx+2}" y2="${cy}" stroke="#111" stroke-width=".2"/><text class="g" x="${cx}" y="${cy-.6}" font-size="2.5" text-anchor="middle">5</text>`;
+   case"expl":return `<circle cx="${cx}" cy="${cy}" r="2.2" fill="#fff" stroke="#111" stroke-width=".3"/><text class="g" x="${cx}" y="${cy+1}" font-size="2.6" text-anchor="middle">3</text>`;
+   case"north":return `<line x1="${cx-4}" y1="${cy+1.8}" x2="${cx+3}" y2="${cy-1.8}" stroke="#111" stroke-width=".3"/><polygon points="${cx+4},${cy-2.3} ${cx+1.6},${cy-2} ${cx+2.8},${cy-.6}" fill="#111"/><text class="g" x="${cx+5}" y="${cy-.6}" font-size="2.2">С</text>`;
+   case"dim":return ln("#111",.2)+[x0+1,x1-1].map(x=>`<line x1="${x-.7}" y1="${cy+.7}" x2="${x+.7}" y2="${cy-.7}" stroke="#111" stroke-width=".4"/>`).join("")+`<text class="g" x="${cx}" y="${cy-.6}" font-size="2" text-anchor="middle">4,30</text>`;
+   case"gas":case"drain":{const t=k==="gas"?"Г":"Д";return `<line x1="${x0}" y1="${cy}" x2="${cx-1.5}" y2="${cy}" stroke="#111" stroke-width=".4"/><line x1="${cx+1.5}" y1="${cy}" x2="${x1}" y2="${cy}" stroke="#111" stroke-width=".4"/><text class="g" x="${cx}" y="${cy+.8}" font-size="2.4" text-anchor="middle">${t}</text>`}
+   case"curb1":return ln("#111",.8);
+   case"curb2":return `<line x1="${x0}" y1="${cy-.4}" x2="${x1}" y2="${cy-.4}" stroke="#111" stroke-width=".2"/><line x1="${x0}" y1="${cy+.4}" x2="${x1}" y2="${cy+.4}" stroke="#111" stroke-width=".2"/>`;
+   case"lamp":return `<circle cx="${cx}" cy="${cy}" r="1.3" fill="#fff" stroke="#111" stroke-width=".3"/><path d="M${cx+1.2} ${cy-.5}L${cx+4} ${cy-1.8}M${cx+1.2} ${cy+.5}L${cx+4} ${cy+1.8}" stroke="#111" stroke-width=".2"/>`;
+   case"lamp2":return `<circle cx="${cx}" cy="${cy}" r="1.6" fill="#fff" stroke="#111" stroke-width=".3"/><path d="M${cx-1.1} ${cy-1.1}L${cx+1.1} ${cy+1.1}M${cx-1.1} ${cy+1.1}L${cx+1.1} ${cy-1.1}" stroke="#111" stroke-width=".25"/>`;
+   case"cabR":return ln("#e0302a",.7);
+   case"cabY":return ln("#e5b52a",.7);
+   case"sw":return `<rect x="${cx-1.5}" y="${cy-1}" width="3" height="2" fill="#2a4fd6" stroke="#111" stroke-width=".2"/>`;
+  }
+  return "";
+}
+const LEG={
+ gp:[["border","Граница участка"],["fence","Ограждение"],["bldg","Здания и сооружения"],["deck","Терраса деревянная"],["pave","Покрытие из плитки, тип 1"],["pave2","Покрытие парковки, тип 2"],["lawn","Газон"],["mulch","Цветник, мульчированный"],["tree","Дерево лиственное"],["conif","Дерево хвойное"],["shrub","Кустарник"],["expl","Номер по экспликации"],["level","Отметка поверхности, м"],["well","Колодец существующий"],["north","Направление на север"]],
+ dendro:[["border","Граница участка"],["fence","Ограждение"],["tree","Дерево лиственное"],["conif","Дерево хвойное"],["conifS","Кустарник хвойный"],["shrub","Кустарник лиственный"],["hedge","Живая изгородь"],["perenn","Многолетники, злаки (группа)"],["lawn","Газон"],["pos","Номер позиции по ведомости элементов озеленения (лист 5)"]],
+ cover:[["pave","Плитка «Мюнхен», тип 1 (дорожки, площадки, мангальная зона)"],["pave2","То же, тип 2 (парковка)"],["lawn","Газон рулонный"],["mulch","Цветник, мульча из сосновой коры"],["curb1","Бордюр БР 100.20.8"],["curb2","Бордюр БР 50.21.4"],["zone","Номер зоны"]],
+ dims:[["border","Граница участка"],["fence","Ограждение"],["dim","Размерная линия, размеры в метрах"],["gas","Газопровод"],["drain","Дренаж"],["level","Отметка поверхности, м"],["pt","Угловая точка участка и её номер"],["north","Направление на север"]],
+ light:[["lamp","Прожектор грунтовый LIM (поз. 1 спецификации)"],["lamp2","Светильник RUB L (поз. 2)"],["cab1","Кабельная линия, гр. 1 — прожекторы парковки и мангальной зоны, L = 26 м"],["cab2","Кабельная линия, гр. 2 — подсветка растений, L = 34 м"],["cab3","Кабельная линия, гр. 3 — подсветка растений, L = 37 м"],["sw","Выключатель QS (поз. 7)"]],
+};
+const EXPL=[["1","Баня"],["2","Мангальная зона"],["3","Газон"],["4","Цветники"],["5","Жилой дом"],["6","Площадка из брусчатки"],["7","Парковка"]];
+function wrap(s,n){const w=s.split(" "),out=[];let c="";for(const x of w){if((c+" "+x).trim().length>n){out.push(c.trim());c=x}else c+=" "+x}out.push(c.trim());return out}
+// Легенда и экспликация под планом: две колонки слева от основной надписи, экспликация — над ней
+function legend(k){
+  const W=103,cw=18,top=200; let s=T(22+W,196.4,"Условные обозначения",5,"middle"), yEnd=top;
+  const items=LEG[k],half=Math.ceil(items.length/2);
+  [items.slice(0,half),items.slice(half)].forEach((col,ci)=>{
+    const X=22+ci*W; let y=top,rows="";
+    for(const [g,t] of col){
+      const lines=wrap(t,44), h=Math.max(7.5,lines.length*4.4+2.6);
+      rows+=gl(g,X+cw/2,y+h/2)+lines.map((l,i)=>T(X+cw+1.5,y+h/2-(lines.length-1)*2.2+1.25+i*4.4,l,3.5)).join("")+L(X,y+h,X+W,y+h);
+      y+=h;
+    }
+    if(col.length) s+=`<rect x="${X}" y="${top}" width="${W}" height="${y-top}" fill="none" stroke="#111" stroke-width=".5"/>`+L(X+cw,top,X+cw,y,.5)+rows;
+    yEnd=Math.max(yEnd,y);
+  });
+  let y=yEnd;
+  if(k==="dendro") s+=T(22,y+5,"Ассортимент и количество растений — см. ведомость элементов озеленения, лист 5.",3),y+=6;
+  s+=todoBox(22,y+2.4,2*W,5)+T(23,y+6,"Геометрия перенесена с эскизов дизайнера. Перед выносом в натуру сверить с топосъёмкой и обмерами [уточнить]",3);
+  if(k==="dims"){
+    const X=22,ws=[24,36,36],Wt=96; let yy=y+13, t0;
+    s+=T(X+Wt/2,yy-2,"Ведомость координат угловых точек участка",3.5,"middle"); t0=yy;
+    const hd=["№ точки","X, м","Y, м"]; let xx=X; hd.forEach((h,i)=>{s+=T(xx+ws[i]/2,yy+4,h,3.5,"middle");xx+=ws[i]}); yy+=6; s+=L(X,yy,X+Wt,yy,.5);
+    CORNERS.forEach((c,i)=>{const [cx,cy]=cornerXY(c);let x0=X;[String(i+1),f2(cx),f2(cy)].forEach((v,j)=>{s+=T(x0+ws[j]/2,yy+3.7,v,3.5,"middle");x0+=ws[j]});
+      if(i<CORNERS.length-1) s+=L(X,yy+5,X+Wt,yy+5); yy+=5});
+    s+=`<rect x="${X}" y="${t0}" width="${Wt}" height="${yy-t0}" fill="none" stroke="#111" stroke-width=".5"/>`+L(X+ws[0],t0,X+ws[0],yy,.5)+L(X+ws[0]+ws[1],t0,X+ws[0]+ws[1],yy,.5);
+    s+=T(X+Wt+4,t0+4,"Система координат условная: начало — точка 1,",3)+T(X+Wt+4,t0+8,"ось X — вдоль нижней рамки листа, ось Y — вверх.",3);
+  }
+  if(k==="gp"){
+    const X=232,Wd=181,t0=199.6; let yy=t0;
+    s+=T(X+9,yy+2.7,"Номер",2.5,"middle")+T(X+9,yy+5.3,"на плане",2.5,"middle")+T(X+(18+Wd)/2,yy+4.3,"Наименование",3.5,"middle"); yy+=6.4; s+=L(X,yy,X+Wd,yy,.5);
+    for(const [n,t] of EXPL){s+=T(X+9,yy+3.5,n,3.5,"middle")+T(X+20,yy+3.5,t,3.5)+(n==="7"?"":L(X,yy+4.4,X+Wd,yy+4.4));yy+=4.4}
+    s+=`<rect x="${X}" y="${t0}" width="${Wd}" height="${yy-t0}" fill="none" stroke="#111" stroke-width=".5"/>`+L(X+18,t0,X+18,yy,.5);
+  }
+  return s;
+}
+const setCount = s => SHEETS.filter(x=>x.set===s).length;
+
+/* ===================== ПЕРЕЧЕРЧЕННЫЕ ПЛАНЫ (М 1:100) =====================
+   Базовая система — пиксели схемы покрытий (36,9 px = 1 м). Дендроплан, схема освещения
+   и размерный чертёж приведены к ней аффинным преобразованием по общим точкам. */
+function fitAffine(pairs){
+  const N=[[0,0,0],[0,0,0],[0,0,0]],bx=[0,0,0],by=[0,0,0];
+  for(const [[x,y],[u,v]] of pairs){const r=[x,y,1];for(let i=0;i<3;i++){for(let j=0;j<3;j++)N[i][j]+=r[i]*r[j];bx[i]+=r[i]*u;by[i]+=r[i]*v}}
+  const det=m=>m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1])-m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0])+m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]);
+  const solve=b=>{const D=det(N);return [0,1,2].map(c=>det(N.map((row,i)=>row.map((v,j)=>j===c?b[i]:v)))/D)};
+  const a=solve(bx),b=solve(by);
+  return ([x,y])=>[a[0]*x+a[1]*y+a[2],b[0]*x+b[1]*y+b[2]];
+}
+const fromDims=fitAffine([[[75,205],[60,293]],[[1370,150],[1368,238]],[[243,710],[240,800]],[[893,333],[883,420]],[[1228,612],[1225,710]],[[800,363],[793,455]],[[1355,728],[1358,818]]]);
+const fromDendro=fitAffine([[[65,188],[60,293]],[[1368,130],[1368,238]],[[240,692],[240,800]],[[885,318],[883,420]],[[1225,610],[1225,710]],[[797,350],[793,455]]]);
+const PX_M=36.9, K=10/PX_M;                      // 1 м = 10 мм на листе (М 1:100)
+const M=([x,y])=>[209.3+(x-740)*K, 100.6+(y-528)*K]; // пиксели схемы → мм листа
+const mm=m=>m*10;                                 // метры → мм листа
+const G={
+ plot:[[60,293],[1368,238],[1390,778],[1358,818],[240,800],[100,425]],
+ bath:[[160,483],[305,430],[345,545],[368,548],[440,600],[443,615],[558,617],[558,770],[258,770]],
+ mangal:[[305,430],[345,412],[605,603],[605,775],[558,775],[558,617],[443,615],[440,600],[368,548],[345,545]],
+ lawn1:[[345,412],[437,293],[678,468],[818,280],[955,378],[843,378],[843,455],[793,455],[793,675],[710,790],[605,703],[605,603]],
+ lawn2:[[1275,420],[1310,420],[1310,510],[1378,510],[1382,595],[1275,595]],
+ lawn3:[[1215,635],[1385,635],[1390,715],[1265,715],[1265,750],[1215,750]],
+ terrace:[[793,455],[883,455],[883,672],[793,672]],
+ house:[[883,420],[1225,420],[1225,710],[883,710]],
+ steps:[[1175,545],[1225,545],[1225,570],[1175,570]],
+ pave:[[[843,378],[1275,378],[1275,420],[843,420]],[[843,420],[883,420],[883,455],[843,455]],[[1225,420],[1275,420],[1275,595],[1225,595]],
+       [[1225,595],[1420,595],[1420,635],[1225,635]],[[843,710],[1215,710],[1215,750],[843,750]],[[843,672],[883,672],[883,710],[843,710]],[[1215,635],[1225,635],[1225,710],[1215,710]]],
+ parking:[[1125,250],[1368,240],[1376,410],[1125,410]],
+ wells:[[1390,812],[1418,812]], meter:[1380,240],
+};
+const UTIL={gas:[[[1368,158],[1172,318]]].map(l=>l.map(fromDims)),
+  drain:[[[1172,318],[1172,262],[878,262],[790,355],[612,640],[568,650]],[[568,650],[880,690],[1262,690],[1262,625],[1300,545]]].map(l=>l.map(fromDims))};
+const LEVELS=[[[183,383],"28,76"],[[565,690],"28,81"],[[1290,490],"28,90"],[[1440,722],"28,36"]].map(([p,v])=>[fromDims(p),v]);
+// растения: [поз., x, y] в пикселях дендроплана
+const PL=[[8,105,205],[6,190,195],[3,268,215],[14,340,190],[2,372,228],[10,490,175],[12,548,192],[5,628,212],[14,680,180],[15,712,178],[10,765,165],
+ [10,865,180],[6,915,190],[2,945,225],[19,1050,180],[20,1095,160],[7,1320,138],[11,900,245],[2,595,265],[11,625,282],[11,650,272],[2,690,252],
+ [6,185,285],[14,250,290],[11,300,285],[1,1330,345],[9,1245,645],[1,1318,588],[1,1282,632],
+ [11,630,640],[6,655,680],[2,690,682],[10,725,675],[2,760,640],[14,805,598],[6,800,668],[6,850,662],[7,955,662],[7,995,662],
+ [4,1030,665],[4,1075,665],[4,1120,665],[4,1165,665],[4,1205,662]].map(([p,x,y])=>({p,c:fromDendro([x,y])}));
+const DRIFT=[[16,790,170,1.4,.6],[16,1352,420,.6,1.4],[17,560,250,1.6,.7],[18,662,302,1.2,.6]].map(([p,x,y,a,b])=>({p,c:fromDendro([x,y]),a,b}));
+const HEDGE={p:13,l:[[1135,140],[1290,134]].map(fromDendro)};
+const RAD={1:1.1,2:.55,3:.8,4:.45,5:1.0,6:.8,7:.7,8:.7,9:.6,10:.35,11:.45,12:.5,14:.5,15:.55,19:1.0,20:.5};
+const KIND=p=>[1,3,4].includes(p)?"conif":p===2?"conifS":[5,7,19].includes(p)?"tree":"shrub";
+// освещение: точки и трассы в пикселях схемы освещения (та же привязка, что у дендроплана)
+const LAMP=[[300,276],[365,218],[542,232],[630,238],[660,305],[735,229],[910,200],[1332,408],[1300,635],[783,608],[620,630],[710,680]].map(fromDendro);
+const RUB=[[440,177],[1125,152]].map(fromDendro), SW=fromDendro([1378,172]);
+const CAB=[
+ {n:"Гр. 1",len:"26 м",da:"",w:.5,l:[[[440,177],[1125,152]]]},
+ {n:"Гр. 2",len:"34 м",da:"2.4 .8",w:.4,l:[[[1370,158],[1125,158],[910,200],[805,165],[735,229],[660,305],[630,238],[542,232],[440,177],[365,218],[300,276]]]},
+ {n:"Гр. 3",len:"37 м",da:"4 .8 .6 .8",w:.4,l:[[[1375,165],[1378,635],[1300,635],[1215,652],[855,655],[783,608],[710,680],[620,630]],[[1375,410],[1332,408]]]},
+].map(c=>({...c,l:c.l.map(x=>x.map(fromDendro))}));
+// размеры с исходного чертежа: [от, до, значение, смещение мм]
+const DIMS=[[[75,205],[1370,150],"35,30",-12],[[1370,150],[1392,688],"14,50",-12],[[243,710],[1355,728],"30,20",12],[[75,205],[243,710],"14,50",12],
+ [[350,322],[448,205],"4,10",-6],[[448,205],[688,385],"8,00",6],[[688,385],[828,192],"6,40",-6],[[828,192],[965,292],"4,70",6],
+ [[172,395],[322,342],"4,30",-6],[[560,530],[560,683],"4,20",6],[[800,363],[800,585],"6,00",-6],[[893,605],[1175,605],"7,90",6],[[1160,333],[1160,615],"7,90",-6],
+ [[1132,168],[1385,168],"6,60",-6],[[1385,168],[1385,330],"4,10",-6],[[1272,612],[1392,612],"3,20",6],[[1310,430],[1383,430],"1,80",6]].map(([a,b,v,o])=>[fromDims(a),fromDims(b),v,o]);
+const CORNERS=[4,5,0,1,2,3].map(i=>G.plot[i]);
+const cornerXY=c=>[(c[0]-CORNERS[0][0])/PX_M,(CORNERS[0][1]-c[1])/PX_M];
+const f2=v=>v.toFixed(2).replace(".",",").replace("-0,00","0,00");
+const EXPL_AT=[[1,[400,690]],[2,[480,540]],[3,[640,560]],[4,[640,330]],[5,[1050,560]],[6,[1250,500]],[7,[1250,330]]];
+const ZONE_AT=[[1,[640,560]],[2,[1300,560]],[3,[1300,675]],[4,[640,330]],[5,[1345,470]],[6,[1310,785]],[7,[880,780]],[8,[1250,505]],[9,[1250,330]]];
+
+const pts=a=>a.map(p=>M(p).map(v=>v.toFixed(2)).join(",")).join(" ");
+const poly=(a,fill,sw=.25,extra="")=>`<polygon points="${pts(a)}" fill="${fill}" stroke="#111" stroke-width="${sw}" ${extra}/>`;
+const pl=(a,sw=.25,da="",col="#111")=>`<polyline points="${pts(a)}" fill="none" stroke="${col}" stroke-width="${sw}" ${da?`stroke-dasharray="${da}"`:""}/>`;
+const PDEFS=`<defs>
+ <pattern id="qGrid" width="1.2" height="1.2" patternUnits="userSpaceOnUse"><path d="M0 0H1.2M0 0V1.2" stroke="#111" stroke-width=".1" fill="none"/></pattern>
+ <pattern id="qGrid2" width="1.8" height="1.8" patternUnits="userSpaceOnUse"><path d="M0 0H1.8M0 0V1.8M0 0L1.8 1.8" stroke="#111" stroke-width=".1" fill="none"/></pattern>
+ <pattern id="qGrass" width="2.6" height="1.8" patternUnits="userSpaceOnUse"><path d="M.4 1.4l.3-.8M.9 1.4l-.1-.9M1.7 .8l.3-.5" stroke="#111" stroke-width=".12" fill="none"/></pattern>
+ <pattern id="qDots" width="1.4" height="1.4" patternUnits="userSpaceOnUse"><circle cx=".7" cy=".7" r=".22" fill="none" stroke="#111" stroke-width=".1"/></pattern>
+ <pattern id="qHatch" width="1" height="1" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V1" stroke="#111" stroke-width=".12"/></pattern>
+ <pattern id="qDeck" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M0 .5H1" stroke="#111" stroke-width=".1"/></pattern>
+</defs>`;
+function scallop(cx,cy,r,n=9){let d="";for(let i=0;i<n;i++){const a0=i/n*2*Math.PI,a1=(i+1)/n*2*Math.PI;const x0=cx+r*Math.cos(a0),y0=cy+r*Math.sin(a0),x1=cx+r*Math.cos(a1),y1=cy+r*Math.sin(a1);d+=(i?"":`M${x0.toFixed(2)} ${y0.toFixed(2)}`)+`A${(r*Math.sin(Math.PI/n)).toFixed(2)} ${(r*Math.sin(Math.PI/n)).toFixed(2)} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`}return d+"Z"}
+// Знаки элементов озеленения в графике ГОСТ 21.204: крона — окружность в масштабе, ствол — точка,
+// хвойные — насечки по контуру кроны, кустарник — окружность без ствола
+function gostPlant(k,x,y,r,sw){
+  let s=`<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="#111" stroke-width="${sw}"/>`;
+  if(k==="conif"||k==="conifS"){const n=k==="conif"?12:8;for(let i=0;i<n;i++){const a=i*2*Math.PI/n,c=Math.cos(a),q=Math.sin(a);
+    s+=`<line x1="${(x+r*c).toFixed(2)}" y1="${(y+r*q).toFixed(2)}" x2="${(x+r*.7*c).toFixed(2)}" y2="${(y+r*.7*q).toFixed(2)}" stroke="#111" stroke-width="${sw}"/>`}}
+  if(k==="tree"||k==="conif") s+=`<circle cx="${x}" cy="${y}" r="${Math.max(.35,r*.08)}" fill="#111"/>`;
+  if(k==="shrub") s+=`<circle cx="${x}" cy="${y}" r="${(r*.35).toFixed(2)}" fill="none" stroke="#111" stroke-width="${sw*.7}"/>`;
+  return s;
+}
+function plantSym(p,c,light=false){const [x,y]=M(c);return gostPlant(KIND(p),x,y,mm(RAD[p]),light?.15:.25)}
+// живая изгородь — полоса шириной 0,8 м с осью посадки
+function hedgeStrip(a,b){const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy),nx=-dy/L*mm(.4),ny=dx/L*mm(.4);
+  return `<polygon points="${a[0]+nx},${a[1]+ny} ${b[0]+nx},${b[1]+ny} ${b[0]-nx},${b[1]-ny} ${a[0]-nx},${a[1]-ny}" fill="#fff" stroke="#111" stroke-width=".25"/>`
+   +`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#111" stroke-width=".15" stroke-dasharray="1.5 .8"/>`}
+function driftSym(d){const [x,y]=M(d.c);return `<ellipse cx="${x}" cy="${y}" rx="${mm(d.a)}" ry="${mm(d.b)}" fill="url(#qDots)" stroke="#111" stroke-width=".18" stroke-dasharray=".7 .4"/>`}
+function hedgeSym(h){const [a,b]=h.l.map(M);return hedgeStrip(a,b)}
+function northArrow(x,y){const ux=.67,uy=-.74,L=14;return `<line x1="${x-ux*L/2}" y1="${y-uy*L/2}" x2="${x+ux*L/2}" y2="${y+uy*L/2}" stroke="#111" stroke-width=".3"/><polygon points="${x+ux*L/2},${y+uy*L/2} ${x+ux*L/2-ux*2.4+uy*.9},${y+uy*L/2-uy*2.4-ux*.9} ${x+ux*L/2-ux*2.4-uy*.9},${y+uy*L/2-uy*2.4+ux*.9}" fill="#111"/>`+T(x+ux*L/2+1,y+uy*L/2-.5,"С",3.5)}
+function level(c,v){const [x,y]=M(c);return `<path d="M${x-1.2} ${y}H${x+1.2}M${x} ${y-1.2}V${y+1.2}" stroke="#111" stroke-width=".25"/>`+T(x+1.4,y-1,v,3)}
+// Размер по ГОСТ 2.307 и ГОСТ Р 21.101: засечки под 45° длиной 3 мм основной линией, размерная линия выходит
+// за выносные на 2 мм, выносные — за размерную на 2 мм; число 3,5 мм над линией, на вертикальных — снизу вверх
+function dimLine(a,b,val,off){
+  const [x1,y1]=M(a),[x2,y2]=M(b),dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,nx=-uy,ny=ux,sg=Math.sign(off)||1;
+  const ax=x1+nx*off,ay=y1+ny*off,bx=x2+nx*off,by=y2+ny*off;
+  let rot=Math.atan2(dy,dx)*180/Math.PI; if(rot>90)rot-=180; if(rot<=-90)rot+=180; if(rot>80)rot-=180;
+  const tx=(ux+uy)/Math.SQRT2*1.5,ty=(uy-ux)/Math.SQRT2*1.5;
+  const tick=(x,y)=>`<line x1="${(x-tx).toFixed(2)}" y1="${(y-ty).toFixed(2)}" x2="${(x+tx).toFixed(2)}" y2="${(y+ty).toFixed(2)}" stroke="#111" stroke-width=".5"/>`;
+  return `<line x1="${x1}" y1="${y1}" x2="${ax+nx*sg*2}" y2="${ay+ny*sg*2}" stroke="#111" stroke-width=".18"/><line x1="${x2}" y1="${y2}" x2="${bx+nx*sg*2}" y2="${by+ny*sg*2}" stroke="#111" stroke-width=".18"/>`
+   +`<line x1="${ax-ux*2}" y1="${ay-uy*2}" x2="${bx+ux*2}" y2="${by+uy*2}" stroke="#111" stroke-width=".18"/>`+tick(ax,ay)+tick(bx,by)
+   +T(0,0,val,3.5,"middle",`transform="translate(${((ax+bx)/2).toFixed(2)} ${((ay+by)/2).toFixed(2)}) rotate(${rot.toFixed(2)}) translate(0 -1)"`);
+}
+function netLine(l,letter,w=.35){
+  const P=l.map(M);let s=`<polyline points="${P.map(p=>p.map(v=>v.toFixed(2)).join(",")).join(" ")}" fill="none" stroke="#111" stroke-width="${w}" stroke-dasharray="7 3"/>`;
+  for(let i=0;i<P.length-1;i++){const [a,b]=[P[i],P[i+1]];if(Math.hypot(b[0]-a[0],b[1]-a[1])<9)continue;const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;
+    s+=`<circle cx="${mx}" cy="${my}" r="2" fill="#fff"/>`+T(mx,my+1.1,letter,3,"middle")}
+  return s;
+}
+// выноски позиций на полках: сверху, снизу и справа от участка
+function leaders(items){
+  const top=[],bot=[],right=[];
+  for(const it of items){const [x,y]=it.c; (x>1290&&y>300&&y<700?right:y<560?top:bot).push(it)}
+  let s="";const place=(arr,axis,fixed,dir)=>{
+    arr.sort((a,b)=>M(a.c)[axis]-M(b.c)[axis]);let last=-1e9;
+    for(const it of arr){const [x,y]=M(it.c);let v=axis===0?x:y;v=Math.max(v,last+6.5);last=v;
+      const lx=axis===0?v:fixed,ly=axis===0?fixed:v,shelf=dir==="r"?[lx,lx+6]:[lx-3,lx+3];
+      s+=`<line x1="${x}" y1="${y}" x2="${dir==="r"?lx:lx}" y2="${ly}" stroke="#111" stroke-width=".12"/><line x1="${shelf[0]}" y1="${ly}" x2="${shelf[1]}" y2="${ly}" stroke="#111" stroke-width=".18"/>`
+        +T((shelf[0]+shelf[1])/2,ly-.8,String(it.p),3.5,"middle")}};
+  place(top,0,M([0,215])[1]-6,"t"); place(bot,0,M([0,830])[1]+6,"b"); place(right,1,M([1430,0])[0]+4,"r");
+  return s;
+}
+function base(opts={}){
+  let s=PDEFS+poly(G.plot,opts.mulch?"url(#qDots)":"#fff",.25);
+  if(opts.lawn!==false) for(const k of["lawn1","lawn2","lawn3"]) s+=poly(G[k],opts.lawn==="plain"?"#fff":"url(#qGrass)",.2);
+  s+=poly(G.mangal,opts.pave?"url(#qGrid)":"#fff",.25)+poly(G.bath,opts.bld?"url(#qHatch)":"#fff",.5)+poly(G.terrace,"url(#qDeck)",.3);
+  for(const r of G.pave) s+=poly(r,opts.pave?"url(#qGrid)":"#fff",.15);
+  s+=poly(G.parking,opts.pave?"url(#qGrid2)":"#fff",.2);
+  s+=poly(G.house,opts.bld?"url(#qHatch)":"#fff",.6)+poly(G.steps,"#fff",.2);
+  // граница — штрихпунктир с двумя точками, ограждение — точки
+  s+=`<polygon points="${pts(G.plot)}" fill="none" stroke="#111" stroke-width=".6" stroke-dasharray="5 .8 .4 .8 .4 .8"/>`;
+  const P=G.plot.map(M);for(let i=0;i<P.length;i++){const [a,b]=[P[i],P[(i+1)%P.length]],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.floor(L/6);
+    for(let j=1;j<n;j++){const x=a[0]+(b[0]-a[0])*j/n,y=a[1]+(b[1]-a[1])*j/n;s+=`<path d="M${(x-.6).toFixed(2)} ${(y-.6).toFixed(2)}l1.2 1.2M${(x-.6).toFixed(2)} ${(y+.6).toFixed(2)}l1.2 -1.2" stroke="#111" stroke-width=".22"/>`}}
+  for(const w of G.wells){const [x,y]=M(w);s+=`<circle cx="${x}" cy="${y}" r="1.3" fill="#fff" stroke="#111" stroke-width=".25"/><circle cx="${x}" cy="${y}" r=".5" fill="#111"/>`}
+  const [gx,gy]=M(G.meter); s+=`<rect x="${gx-.8}" y="${gy-1.2}" width="1.6" height="2.4" fill="#fff" stroke="#111" stroke-width=".25"/>`;
+  s+=northArrow(M([60,0])[0]+2,M([0,700])[1]);
+  return s;
+}
+function planTitle(t){return T(302,196.4,t,5,"middle")+`<line x1="${302-t.length*1.05}" y1="197.6" x2="${302+t.length*1.05}" y2="197.6" stroke="#111" stroke-width=".3"/>`}
+const centroidM=a=>M(a.reduce((s,p)=>[s[0]+p[0]/a.length,s[1]+p[1]/a.length],[0,0]));
+function area(a){let s=0;for(let i=0;i<a.length;i++){const [x1,y1]=a[i],[x2,y2]=a[(i+1)%a.length];s+=x1*y2-x2*y1}return Math.abs(s/2)/PX_M/PX_M}
+function vecSheet(kind){
+  let s="";
+  if(kind==="gp"){
+    s=base({mulch:true,pave:true,bld:true});
+    for(const it of PL) s+=plantSym(it.p,it.c,true); for(const d of DRIFT) s+=driftSym(d); s+=hedgeSym(HEDGE);
+    for(const [n,c] of EXPL_AT){const [x,y]=M(c);s+=`<circle cx="${x}" cy="${y}" r="3.4" fill="#fff" stroke="#111" stroke-width=".3"/>`+T(x,y+1.25,String(n),3.5,"middle")}
+    for(const [c,v] of LEVELS) s+=level(c,v);
+    s+=planTitle("Схема планировочной организации участка  М 1:100");
+  }
+  if(kind==="dims"){
+    s=base({lawn:"plain"});
+    for(const l of UTIL.gas) s+=netLine(l,"Г",.4); for(const l of UTIL.drain) s+=netLine(l,"Д",.3);
+    for(const [a,b,v,o] of DIMS) s+=dimLine(a,b,v,o);
+    const cg=centroidM(G.plot);
+    CORNERS.forEach((c,i)=>{const [x,y]=M(c),dx=x-cg[0],dy=y-cg[1],d=Math.hypot(dx,dy);
+      s+=`<circle cx="${x}" cy="${y}" r=".8" fill="#111"/>`+T(x+dx/d*4,y+dy/d*4+1.2,String(i+1),3.5,"middle")});
+    for(const [c,v] of LEVELS) s+=level(c,v);
+    s+=planTitle("Разбивочный план. Сводный план инженерных сетей  М 1:100");
+  }
+  if(kind==="dendro"){
+    s=base({lawn:true});
+    for(const d of DRIFT) s+=driftSym(d); s+=hedgeSym(HEDGE);
+    for(const it of [...PL].sort((a,b)=>RAD[b.p]-RAD[a.p])) s+=plantSym(it.p,it.c);
+    s+=leaders([...PL,...DRIFT.map(d=>({p:d.p,c:d.c})),{p:13,c:HEDGE.l[1]}]);
+    s+=planTitle("План озеленения  М 1:100");
+  }
+  if(kind==="cover"){
+    s=base({mulch:true,pave:true});
+    // бордюры: БР 100.20.8 — по контуру мощения, БР 50.21.4 — по кромке газона у цветников
+    for(const r of G.pave) s+=`<polygon points="${pts(r)}" fill="none" stroke="#111" stroke-width=".7"/>`;
+    s+=`<polygon points="${pts(G.parking)}" fill="none" stroke="#111" stroke-width=".7"/>`;
+    s+=pl(G.lawn1.slice(0,5),.45)+pl([...G.lawn1.slice(8),G.lawn1[0]],.45);
+    for(const k of["lawn2","lawn3"]) s+=`<polygon points="${pts(G[k])}" fill="none" stroke="#111" stroke-width=".45"/>`;
+    for(const [n,c] of ZONE_AT){const [x,y]=M(c);s+=`<rect x="${x-3.2}" y="${y-3.2}" width="6.4" height="6.4" fill="#fff" stroke="#111" stroke-width=".3"/>`+T(x,y+1.25,String(n),3.5,"middle")}
+    s+=planTitle("План покрытий  М 1:100");
+  }
+  if(kind==="light"){
+    s=`<g opacity=".55">${base({lawn:"plain"})}</g>`;
+    for(const c of CAB){for(const l of c.l) s+=`<polyline points="${pts(l)}" fill="none" stroke="#111" stroke-width="${c.w}" ${c.da?`stroke-dasharray="${c.da}"`:""}/>`;
+      const P=M(c.l[0][Math.floor(c.l[0].length/2)]); s+=T(P[0]+2,P[1]-2,`${c.n}, L = ${c.len}`,3.5)}
+    for(const p of LAMP){const [x,y]=M(p);s+=`<circle cx="${x}" cy="${y}" r="1.1" fill="#fff" stroke="#111" stroke-width=".3"/><path d="M${x+1} ${y-.4}L${x+3} ${y-1.4}M${x+1} ${y+.4}L${x+3} ${y+1.4}" stroke="#111" stroke-width=".18"/>`}
+    for(const p of RUB){const [x,y]=M(p);s+=`<circle cx="${x}" cy="${y}" r="1.4" fill="#fff" stroke="#111" stroke-width=".3"/><path d="M${x-1} ${y-1}L${x+1} ${y+1}M${x-1} ${y+1}L${x+1} ${y-1}" stroke="#111" stroke-width=".22"/>`}
+    const [sx,sy]=M(SW); s+=`<rect x="${sx-1.2}" y="${sy-.8}" width="2.4" height="1.6" fill="#111"/>`+T(sx+2,sy-1.5,"QS",2.2);
+    s+=planTitle("План сетей наружного освещения  М 1:100");
+  }
+  return s;
+}
+
+/* ===================== SVG ЛИСТА ===================== */
+const NS="http://www.w3.org/2000/svg";
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+// текст: подсвечиваем «[уточнить]» как поле к заполнению
+function T(x,y,s,size=2.5,anchor="start",extra=""){
+  const todo=/\[уточнить\]/.test(s);
+  return `<text class="g${todo?" todo":""}" x="${x}" y="${y}" font-size="${size}" text-anchor="${anchor}" ${extra}>${esc(s)}</text>`;
+}
+function L(x1,y1,x2,y2,w=.25){return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#111" stroke-width="${w}"/>`}
+function todoBox(x,y,w,h){return `<rect class="todo-bg" x="${x}" y="${y}" width="${w}" height="${h}"/>`}
+
+// Основная надпись, форма 3 (185×55) — ГОСТ Р 21.101‑2020
+function stamp(sh){
+  const x=230,y=237,M=.6; let s=`<g transform="translate(${x} ${y})">`;
+  s+=`<rect x="0" y="0" width="185" height="55" fill="#fff" stroke="#111" stroke-width="${M}"/>`;
+  for(const yy of [5,10,15,30,35,40,45,50]) s+=L(0,yy,65,yy);
+  s+=L(0,20,65,20,M)+L(0,25,65,25,M);
+  for(const xx of [10,20,30,40,55]) s+=L(xx,0,xx,25,xx===55||xx===40?M:.25);
+  for(const xx of [20,40,55]) s+=L(xx,25,xx,55,M);
+  s+=L(65,0,65,55,M)+L(65,15,185,15,M)+L(65,25,185,25,M)+L(65,40,185,40,M)+L(135,25,135,55,M);
+  s+=L(135,30,185,30,M)+L(150,25,150,40,M)+L(165,25,165,40,M);
+  ["Изм.","Кол.уч","Лист","№ док.","Подп.","Дата"].forEach((t,i)=>s+=T([5,15,25,35,47.5,60][i],23.9,t,2.2,"middle"));
+  ["Разраб.","Пров.","","","Н. контр.","Утв."].forEach((t,i)=>s+=T(1,29+5*i,t,2.4));
+  s+=T(21,29,OBJ.dev,2.4);
+  s+=todoBox(20,30,20,5)+T(21,34,"[уточнить]",2.2);
+  s+=todoBox(20,45,20,5)+T(21,49,"[уточнить]",2.2);
+  const code=`${OBJ.code}‑${sh.set}`;
+  s+=T(125,10,code,5,"middle");
+  s+=T(100,19.2,"Садоводческий массив «Проба».",2.6,"middle")+todoBox(78,20.5,45,4)+T(100,23.6,"Участок № [уточнить]",2.6,"middle");
+  s+=T(100,31,"Благоустройство и",3.2,"middle")+T(100,35.5,"озеленение участка",3.2,"middle");
+  s+=T(142.5,28.9,"Стадия",2.2,"middle")+T(157.5,28.9,"Лист",2.2,"middle")+T(175,28.9,"Листов",2.2,"middle");
+  s+=T(142.5,36.6,"Р",3.5,"middle")+T(157.5,36.6,String(sh.no),3.5,"middle")+(sh.no===1?T(175,36.6,String(setCount(sh.set)),3.5,"middle"):"");
+  const words=sh.name.split(" "); const lines=[]; let cur="";
+  for(const w of words){ if((cur+" "+w).trim().length>30){lines.push(cur.trim());cur=w}else cur+=" "+w } lines.push(cur.trim());
+  const ly=48-(lines.length-1)*2.1; lines.forEach((t,i)=>s+=T(100,ly+i*4.2,t,3,"middle"));
+  if(sh.scale) s+=T(100,53.6,"М "+sh.scale,2.2,"middle");
+  s+=T(160,46.5,"Ландшафтный дизайнер",2.6,"middle")+T(160,50.5,"Смирнова Е.",2.6,"middle");
+  return s+"</g>";
+}
+// Рамка, дополнительные графы слева и формат
+function frame(){
+  let s=`<rect x="0" y="0" width="420" height="297" fill="#fff"/>`;
+  s+=`<rect x="20" y="5" width="395" height="287" fill="none" stroke="#111" stroke-width=".6"/>`;
+  // доп. графы: Инв. № подл. (25), Подп. и дата (35), Взам. инв. № (25)
+  const cells=[["Взам. инв. №",25],["Подп. и дата",35],["Инв. № подл.",25]]; let y=292-85;
+  s+=`<rect x="8" y="${y}" width="12" height="85" fill="none" stroke="#111" stroke-width=".6"/>`+L(13,y,13,292,.6);
+  for(const [t,h] of cells){ s+=L(8,y,20,y,.6); s+=T(0,0,t,2.2,"middle",`transform="translate(11.6 ${y+h/2}) rotate(-90)"`); y+=h }
+  s+=T(415,295.6,"Формат А3",2.5,"end");
+  return s;
+}
+function fo(x,y,w,h,html){return `<foreignObject x="${x}" y="${y}" width="${w}" height="${h}"><div xmlns="http://www.w3.org/1999/xhtml" class="fo">${html}</div></foreignObject>`}
+const tdo=s=>/\[уточнить\]/.test(s)?`<span class="tdo">${esc(s)}</span>`:esc(s);
+
+function bodyGpOd(){
+  const rows=SHEETS.filter(s=>s.set==="ГП").map(s=>`<tr><td class="c">${s.no}</td><td>${s.name}</td><td></td></tr>`).join("");
+  const refs=[
+   ["ГОСТ Р 21.101‑2020","СПДС. Основные требования к проектной и рабочей документации"],
+   ["ГОСТ 21.508‑2020","СПДС. Правила выполнения рабочей документации генеральных планов"],
+   ["ГОСТ 21.204‑2020","СПДС. Условные графические обозначения и изображения элементов генеральных планов и сооружений транспорта"],
+   ["СП 53.13330.2019","Планировка и застройка территории ведения гражданами садоводства"],
+   ["СП 82.13330.2016","Благоустройство территорий"],
+   ["ГОСТ 24835‑81","Саженцы деревьев и кустарников. Технические условия"],
+   ["ГОСТ 25769‑83","Саженцы деревьев хвойных пород для озеленения городов. Технические условия"],
+   ["ГОСТ 26869‑86","Саженцы декоративных кустарников. Технические условия"],
+  ].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td></td></tr>`).join("");
+  const att=`<tr class="grp"><td></td><td>Прилагаемые документы</td><td></td></tr>
+   <tr><td>2026‑01‑ЭН</td><td>Наружное электроосвещение</td><td></td></tr>
+   <tr><td>2026‑01‑СР</td><td>Предварительный расчёт стоимости</td><td>Справочно</td></tr>
+   <tr><td>—</td><td>Демонстрационные материалы (визуализации)</td><td>Вне состава РД</td></tr>`;
+  const notes=[
+   "Рабочая документация разработана в соответствии с заданием заказчика, СП 53.13330.2019 и СП 82.13330.2016.",
+   "Топографическая основа и система высот: <span class='tdo'>[уточнить]</span>. До начала работ выполнить топографическую съёмку М 1:200.",
+   "Размеры, координаты и отметки указаны в метрах, площади — в квадратных метрах.",
+   "Посадочный материал применять с комом, соответствующий ГОСТ 24835‑81, ГОСТ 25769‑83, ГОСТ 26869‑86.",
+   "Посадки вдоль ограждения расположены ближе расстояний до границы соседнего участка по СП 53.13330.2019 (высокорослые деревья — 4 м, среднерослые — 2 м, кустарник — 1 м). До начала посадок получить письменное согласие владельцев смежных участков.",
+   "Посадочные ямы заполнять растительным грунтом. Приствольные круги и цветники мульчировать сосновой корой.",
+   "Перед земляными работами уточнить на месте трассы газопровода и дренажа (лист 3).",
+   "Сети наружного освещения — см. комплект 2026‑01‑ЭН.",
+  ].map(n=>`<li>${n}</li>`).join("");
+  return fo(25,10,190,225,`<h4>Ведомость листов основного комплекта</h4><table><tr><th style="width:12%">Лист</th><th>Наименование</th><th style="width:22%">Примечание</th></tr>${rows}</table>
+    <h4 style="margin-top:4px">Ведомость ссылочных и прилагаемых документов</h4><table><tr><th style="width:26%">Обозначение</th><th>Наименование</th><th style="width:16%">Примечание</th></tr><tr class="grp"><td></td><td>Ссылочные документы</td><td></td></tr>${refs}${att}</table>`)
+   + fo(222,10,188,222,`<h4>Общие указания</h4><ol>${notes}</ol>
+    <h4 style="margin-top:5px">Ведомость основных показателей</h4><table><tr><th>Наименование</th><th style="width:22%">Ед. изм.</th><th style="width:18%">Кол.</th></tr>
+    <tr><td>Площадь участка</td><td class="c">м²</td><td class="c"><span class="tdo">[уточнить]</span></td></tr>
+    <tr><td>Площадь покрытий (плитка)</td><td class="c">м²</td><td class="c">89,75</td></tr>
+    <tr><td>Площадь газона</td><td class="c">м²</td><td class="c">105,00</td></tr>
+    <tr><td>Площадь цветников (мульча)</td><td class="c">м²</td><td class="c">133,00</td></tr>
+    <tr><td>Деревья</td><td class="c">шт.</td><td class="c">${P.filter(p=>p.g==="Деревья").reduce((a,p)=>a+p.q,0)}</td></tr>
+    <tr><td>Кустарники</td><td class="c">шт.</td><td class="c">${P.filter(p=>p.g==="Кустарники").reduce((a,p)=>a+p.q,0)}</td></tr>
+    <tr><td>Многолетники и злаки</td><td class="c">шт.</td><td class="c">${P.filter(p=>p.g==="Многолетники и злаки").reduce((a,p)=>a+p.q,0)}</td></tr></table>`);
+}
+function bodyGreen(){
+  let rows="";
+  for(const g of ["Деревья","Кустарники","Многолетники и злаки"]){
+    rows+=`<tr class="grp"><td></td><td>${g}</td><td></td><td></td><td></td></tr>`;
+    for(const p of P.filter(p=>p.g===g)) rows+=`<tr><td class="c">${p.pos}</td><td>${esc(p.ru)}<br><span class="lat">${esc(p.lat)}</span></td><td class="c"><span class="tdo">[уточнить]</span></td><td class="c">${p.q}</td><td>${p.todo?`<span class="tdo">${esc(p.note)}</span>`:esc(p.note||"")}</td></tr>`;
+  }
+  rows+=`<tr class="grp"><td></td><td>Газоны</td><td></td><td></td><td></td></tr><tr><td class="c">21</td><td>Газон рулонный</td><td class="c">—</td><td class="c">105,00 м²</td><td>Зоны 1–3</td></tr>`;
+  const half=`<tr><th style="width:7%">Поз.</th><th>Наименование породы или вида насаждения</th><th style="width:11%">Возраст, лет</th><th style="width:11%">Кол.</th><th style="width:25%">Примечание</th></tr>`;
+  // делим на две колонки листа
+  const all=rows.split("</tr>").filter(Boolean).map(r=>r+"</tr>"); const k=Math.ceil(all.length/2)+1;
+  return fo(25,10,190,225,`<h4>Ведомость элементов озеленения</h4><table>${half}${all.slice(0,k).join("")}</table>`)
+       + fo(222,10,188,222,`<h4>Ведомость элементов озеленения (продолжение)</h4><table>${half}${all.slice(k).join("")}</table>`);
+}
+function bodyPave(){
+  const rows=PAVE.map(p=>`<tr><td class="c">${p.pos}</td><td>${esc(p.n)}</td><td class="c">${p.t}</td><td class="c">${p.a}</td><td>${esc(p.note)}</td></tr>`).join("");
+  return fo(25,10,190,120,`<h4>Ведомость тротуаров, дорожек и площадок</h4><table><tr><th style="width:7%">Поз.</th><th>Наименование</th><th style="width:9%">Тип</th><th style="width:16%">Площадь покрытия, м²</th><th style="width:22%">Примечание</th></tr>${rows}</table>
+   <h4 style="margin-top:4px">Конструкции покрытий</h4><table><tr><th style="width:9%">Тип</th><th>Слои сверху вниз</th></tr>
+   <tr><td class="c">1</td><td>Плитка бетонная 60 мм; цементно‑песчаная смесь 30–40 мм; щебень фр. 20–40 с расклинцовкой фр. 5–20 — 100 мм; песок 150–200 мм; геотекстиль; уплотнённый грунт</td></tr>
+   <tr><td class="c">2</td><td>Плитка бетонная 60 мм; отсев 50 мм; щебень фр. 20–40 с расклинцовкой — 250 мм; песок 200 мм; геотекстиль; уплотнённый грунт</td></tr>
+   <tr><td class="c">3</td><td>Мульча из сосновой коры 50–70 мм; растительный грунт</td></tr></table>`)
+   + `<image href="img/construct.jpg" x="222" y="10" width="188" height="145" preserveAspectRatio="xMidYMid meet"/>`
+   + T(316,160,"Узлы конструкций покрытий (из исходного проекта)",2.5,"middle");
+}
+function bodyEnOd(){
+  const rows=SHEETS.filter(s=>s.set==="ЭН").map(s=>`<tr><td class="c">${s.no}</td><td>${s.name}</td><td></td></tr>`).join("");
+  const spec=SPEC.map(r=>`<tr><td class="c">${r.p}</td><td>${tdo(r.n)}</td><td>${tdo(r.t)}</td><td></td><td></td><td class="c">${r.u}</td><td class="c">${tdo(r.q)}</td><td></td><td></td></tr>`).join("");
+  return fo(25,10,385,225,`<h4>Ведомость листов основного комплекта</h4><table style="width:50%"><tr><th style="width:12%">Лист</th><th>Наименование</th><th style="width:22%">Примечание</th></tr>${rows}</table>
+   <h4 style="margin-top:4px">Ссылочные документы</h4><table style="width:70%"><tr><td style="width:28%">ГОСТ 21.607‑2014</td><td>СПДС. Правила выполнения рабочей документации наружного электрического освещения</td></tr><tr><td>ГОСТ 21.110‑2013</td><td>СПДС. Спецификация оборудования, изделий и материалов</td></tr><tr><td>ПУЭ, 7‑е изд.</td><td>Правила устройства электроустановок</td></tr></table>
+   <h4 style="margin-top:4px">Спецификация оборудования, изделий и материалов</h4><table><tr><th style="width:4%">Поз.</th><th>Наименование и техническая характеристика</th><th style="width:12%">Тип, марка, обозначение документа</th><th style="width:8%">Код продукции</th><th style="width:10%">Поставщик</th><th style="width:5%">Ед. изм.</th><th style="width:7%">Кол.</th><th style="width:6%">Масса ед., кг</th><th style="width:9%">Примечание</th></tr>${spec}</table>
+   <h4 style="margin-top:4px">Указания</h4><ol><li>Длины трасс: гр. 1 — 26 м, гр. 2 — 34 м, гр. 3 — 37 м. В спецификации учтён запас 5 %.</li><li>Кабель ВВГнг(А)‑LS 3×1,5 прокладывать в гофрированной трубе ПНД d25 в траншее на глубине не менее 0,7 м.</li><li>Расчётная нагрузка 12 × 9 + 2 × 10 = 128 Вт; потеря напряжения на линии длиной 37 м — менее 1 %.</li><li>Линии наружного освещения защищать автоматическим выключателем дифференциального тока 30 мА (поз. 8).</li></ol>`);
+}
+
+const sheetEl=document.getElementById("sheet");
+let cur=0, todoOn=true, showOrig=false;
+function render(){
+  const sh=SHEETS[cur]; let body="";
+  if(sh.kind==="img") body=(showOrig?`<image href="${sh.img}" x="23" y="8" width="390" height="182" preserveAspectRatio="xMidYMid meet"/>`
+      +`<rect x="24" y="9" width="62" height="6" fill="#fff" stroke="#b3261e" stroke-width=".3"/>`+T(26,13.2,"Исходный лист дизайнера (для сверки)",2.5)
+      :vecSheet(sh.lg))+legend(sh.lg);
+  else if(sh.kind==="gp-od") body=bodyGpOd();
+  else if(sh.kind==="gp-green") body=bodyGreen();
+  else if(sh.kind==="gp-pave") body=bodyPave();
+  else if(sh.kind==="en-od") body=bodyEnOd();
+  sheetEl.innerHTML=DEFS+frame()+body+stamp(sh);
+  sheetEl.classList.toggle("todo-on",todoOn);
+  document.getElementById("vt").innerHTML=`${OBJ.code}‑${sh.set}, лист ${sh.no}. ${esc(sh.name)} <span>· ${sh.scale?"М "+esc(sh.scale):"без масштаба"}</span>`;
+  document.querySelectorAll(".sheet-item").forEach((el,i)=>el.setAttribute("aria-current",i===cur));
+  resetZoom();
+  try{localStorage.setItem("sheet",cur)}catch(e){}
+}
+function buildReg(){
+  const reg=document.getElementById("reg"); let h="", last="";
+  SHEETS.forEach((s,i)=>{
+    if(s.set!==last){h+=`<h3>${OBJ.code}‑${s.set} · ${s.set==="ГП"?"генеральный план":"наружное освещение"}</h3>`;last=s.set}
+    h+=`<div class="sheet-item" tabindex="0" role="button" data-i="${i}"><span class="no">Лист ${s.no}</span><span>${esc(s.name)}</span></div>`;
+  });
+  h+=`<div class="opts"><label><input type="checkbox" id="todo" checked> Подсветить поля, которые должен заполнить автор</label>
+      <label><input type="checkbox" id="orig"> Показать исходный лист дизайнера вместо перечерченного</label></div>`;
+  reg.innerHTML=h;
+  document.getElementById("orig").addEventListener("change",e=>{showOrig=e.target.checked;const z0=[z,tx,ty];render();[z,tx,ty]=z0;apply()});
+  reg.addEventListener("click",e=>{const it=e.target.closest(".sheet-item"); if(it){cur=+it.dataset.i;render()}});
+  reg.addEventListener("keydown",e=>{const it=e.target.closest(".sheet-item"); if(it&&(e.key==="Enter"||e.key===" ")){e.preventDefault();cur=+it.dataset.i;render()}});
+  document.getElementById("todo").addEventListener("change",e=>{todoOn=e.target.checked;sheetEl.classList.toggle("todo-on",todoOn)});
+}
+// масштаб и перемещение
+let z=1,tx=0,ty=0; const stage=document.getElementById("stage");
+function apply(){sheetEl.style.transform=`translate(${tx}px,${ty}px) scale(${z})`}
+function resetZoom(){z=1;tx=0;ty=0;apply()}
+function zoomAt(f,cx,cy){const nz=Math.min(8,Math.max(1,z*f)); tx=cx-(cx-tx)*nz/z; ty=cy-(cy-ty)*nz/z; z=nz; if(z===1){tx=0;ty=0} apply()}
+stage.addEventListener("wheel",e=>{e.preventDefault();const r=stage.getBoundingClientRect();zoomAt(e.deltaY<0?1.2:1/1.2,e.clientX-r.left,e.clientY-r.top)},{passive:false});
+let drag=null;
+stage.addEventListener("pointerdown",e=>{drag={x:e.clientX-tx,y:e.clientY-ty};stage.setPointerCapture(e.pointerId);stage.classList.add("drag")});
+stage.addEventListener("pointermove",e=>{if(!drag||z===1)return;tx=e.clientX-drag.x;ty=e.clientY-drag.y;apply()});
+stage.addEventListener("pointerup",()=>{drag=null;stage.classList.remove("drag")});
+stage.addEventListener("dblclick",e=>{const r=stage.getBoundingClientRect();zoomAt(2,e.clientX-r.left,e.clientY-r.top)});
+const mid=()=>{const r=stage.getBoundingClientRect();return[r.width/2,r.height/2]};
+document.getElementById("zi").onclick=()=>zoomAt(1.4,...mid());
+document.getElementById("zo").onclick=()=>zoomAt(1/1.4,...mid());
+document.getElementById("zr").onclick=resetZoom;
+document.getElementById("prev").onclick=()=>{cur=(cur-1+SHEETS.length)%SHEETS.length;render()};
+document.getElementById("next").onclick=()=>{cur=(cur+1)%SHEETS.length;render()};
+document.addEventListener("keydown",e=>{if(document.getElementById("v-album").hidden||e.target.matches("input"))return;
+  if(e.key==="ArrowRight")document.getElementById("next").click(); if(e.key==="ArrowLeft")document.getElementById("prev").click()});
+
+function drawSeason(){
+  document.querySelectorAll("#months button").forEach((b,i)=>b.setAttribute("aria-pressed",i===m));
+  const act=P.map(p=>[p,state(p,m)]).filter(([p,s])=>s&&RANK[s[2]]>=2);
+  const ever=P.filter(p=>p.ph.some(ph=>ph[2]==="ever"));
+  document.getElementById("now").innerHTML=`<h3>Что декоративно в ${MONF[m]}</h3>
+   <div class="sub">${act.length?`${act.length} позиций ведомости из 20`:"Цветения и окраски нет, сад держат хвойные"}</div>
+   <div class="chips">${act.map(([p,s])=>`<button class="chip" data-pos="${p.pos}"><i class="dot" style="background:${s[3]}"></i>${p.pos}. ${esc(p.ru)} <span style="color:var(--muted)">· ${TYPE[s[2]]}</span></button>`).join("")}</div>
+   <div class="sub" style="margin-top:14px">Вечнозелёный каркас круглый год</div>
+   <div class="chips">${ever.map(p=>`<button class="chip" data-pos="${p.pos}"><i class="dot" style="background:${EVER}"></i>${p.pos}. ${esc(p.ru)}</button>`).join("")}</div>`;
+  const counts=MON.map((_,i)=>P.filter(p=>{const s=state(p,i);return s&&RANK[s[2]]>=2}).length), mx=Math.max(...counts);
+  let h=`<table><tr class="bar"><td></td>${counts.map(c=>`<td title="${c}"><div style="height:${Math.round(c/mx*44)}px"></div></td>`).join("")}</tr>
+    <tr><th></th>${MON.map((x,i)=>`<th class="${i===m?"m-on":""}">${x}</th>`).join("")}</tr>`;
+  for(const p of P){h+=`<tr><td class="nm"><span>${p.pos}</span>${esc(p.ru)}</td>`;
+    for(let i=0;i<12;i++){const s=state(p,i);h+=`<td class="cell${i===m?" m-on":""}" style="${s?`background:${s[3]}`:""}" title="${esc(p.ru)} · ${MON[i]}${s&&RANK[s[2]]>=2?" · "+TYPE[s[2]]:""}"></td>`}
+    h+="</tr>"}
+  document.getElementById("cal").innerHTML=h+"</table>";
+  if(init3d()) apply3d();
+}
+document.getElementById("months").innerHTML=MON.map((x,i)=>`<button data-m="${i}">${x}</button>`).join("");
+document.getElementById("months").addEventListener("click",e=>{const b=e.target.closest("button");if(b){m=+b.dataset.m;dayOfYear=MON_DAY[m];drawSeason();showPlant(null)}});
+document.getElementById("now").addEventListener("click",e=>{const b=e.target.closest(".chip");if(b)focusOnPos(+b.dataset.pos)});
+document.getElementById("camSeg").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setCam(b.dataset.c)});
+const hourEl=document.getElementById("hour");
+function setHour(h){hour=h;hourEl.value=h;document.getElementById("hourOut").textContent=`${String(Math.floor(h)%24).padStart(2,"0")}:${String(Math.round((h%1)*60)).padStart(2,"0")}`;
+  document.querySelectorAll("#todSeg button").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.h===h));apply3d()}
+hourEl.addEventListener("input",()=>setHour(+hourEl.value));
+document.getElementById("todSeg").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setHour(+b.dataset.h)});
+
+/* ===================== СТОИМОСТЬ ===================== */
+const fmt=n=>n.toLocaleString("ru-RU")+" ₽";
+function buildBudget(){
+  const sup=document.getElementById("super").checked, del=+document.getElementById("deliv").value||0;
+  const sumP=p=>p.bought?0:p.q*p.pr;
+  const grp=(f)=>P.filter(f).reduce((a,p)=>a+sumP(p),0);
+  const cats=[
+    {n:"Хвойные",v:grp(p=>p.pos<=4),c:"#2f5d3f",i:"сосны, туя; пихта куплена"},
+    {n:"Декоративные кустарники и деревья",v:grp(p=>p.pos>=5&&p.pos<=15),c:"#7a9e5f",i:"11 позиций"},
+    {n:"Многолетники и злаки",v:grp(p=>p.pos>=16&&p.pos<=18),c:"#a7b86a",i:"молиния, котовник, земляника"},
+    {n:"Плодовые",v:grp(p=>p.pos>=19),c:"#c9842e",i:"яблони, ягодные кусты"},
+    {n:"Грунт, 166 м³",v:249000,c:"#7b5a44",i:"самая крупная строка расчёта"},
+    {n:"Мульча, 140 м²",v:42000,c:"#a0734f",i:""},
+    {n:"Транспортные расходы",v:40000,c:"#8a8f99",i:""},
+    {n:"Газон рулонный, 105 м²",v:21000,c:"#5fae6a",i:""},
+    {n:"Удобрения, стимуляторы",v:5000,c:"#b5b0a1",i:""},
+  ];
+  const plants=cats.slice(0,4).reduce((a,c)=>a+c.v,0);
+  if(sup) cats.push({n:"Авторский надзор, 10 %",v:Math.round(plants*.1),c:"#4b6fa8",i:"от стоимости растений"});
+  if(del) cats.push({n:"Доставка",v:del,c:"#6b6b6b",i:"введено вручную"});
+  const total=cats.reduce((a,c)=>a+c.v,0);
+  document.getElementById("big").innerHTML=`<div><div class="v">${fmt(total)}</div><div class="l">итого по выбранным условиям</div></div>
+    <div><div class="v" style="font-size:22px">${fmt(plants)}</div><div class="l">растения</div></div>
+    <div><div class="v" style="font-size:22px">947 000 ₽</div><div class="l">итог в исходной смете</div></div>`;
+  document.getElementById("stack").innerHTML=cats.map(c=>`<div style="flex-grow:${c.v};background:${c.c}" title="${esc(c.n)}: ${fmt(c.v)} (${(c.v/total*100).toFixed(1)} %)"></div>`).join("");
+  document.getElementById("blist").innerHTML=cats.map(c=>`<div class="bi"><i class="dot" style="background:${c.c}"></i><span>${esc(c.n)}<i>${(c.v/total*100).toFixed(1)} %${c.i?" · "+esc(c.i):""}</i></span><b>${fmt(c.v)}</b></div>`).join("");
+}
+["super","deliv"].forEach(id=>document.getElementById(id).addEventListener("input",buildBudget));
+
+/* ===================== НАВИГАЦИЯ ===================== */
+function show(v){document.querySelectorAll("section.view").forEach(s=>s.hidden=s.id!=="v-"+v);
+  document.querySelectorAll("nav.tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.v===v));
+  if(v==="seasons")drawSeason(); try{localStorage.setItem("view",v)}catch(e){}}
+document.querySelector("nav.tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b)show(b.dataset.v)});
+
+buildReg(); buildBudget();
+try{const s=+localStorage.getItem("sheet");if(s>=0&&s<SHEETS.length)cur=s}catch(e){}
+render();
+const hv=(location.hash||"").slice(1); show(["album","seasons","budget"].includes(hv)?hv:"seasons");
+</script>

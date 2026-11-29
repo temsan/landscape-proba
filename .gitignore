@@ -1,0 +1,7 @@
+# инструменты проверки и скриншоты
+.tools/
+
+# системное
+Thumbs.db
+desktop.ini
+.DS_Store
